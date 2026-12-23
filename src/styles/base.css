@@ -1,0 +1,99 @@
+/* Design tokens, colour schemes (data-pal) and base element styles. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e6e2d8, #12161b);
+  --card: light-dark(#fffdf8, #1c2229);
+  --ink: light-dark(#1d232b, #eef1f4);
+  --ink2: light-dark(#5b6470, #a9b2bd);
+  --rule: light-dark(#e3ddd0, #2c343d);
+  --red: #e2482b;
+  --gas: #1f6fd1;
+  --cafe: #9a5b2e;
+  --store: #178a64;
+  --sign: #d4a017;
+  --scenic: #7b4fc4;
+  --sky: rgba(15, 22, 38, 0);
+}
+:root {
+  --g1: #fffaf0;
+  --g2: #efe2c9;
+  --glass: rgba(255, 252, 245, 0.78);
+  --edge: rgba(120, 96, 60, 0.16);
+}
+:root[data-pal='sun'] {
+  --bg: light-dark(#f4ecdd, #15181c);
+  --g1: light-dark(#fffaf0, #20262c);
+  --g2: light-dark(#ecdcbd, #101418);
+  --card: light-dark(#fffcf6, #1c2229);
+  --glass: light-dark(rgba(255, 251, 243, 0.8), rgba(28, 34, 41, 0.82));
+  --ink: light-dark(#2b261f, #eef1f4);
+  --ink2: light-dark(#7a6f5f, #a9b2bd);
+  --rule: light-dark(#eadfcb, #2c343d);
+  --edge: light-dark(rgba(140, 110, 60, 0.18), rgba(255, 255, 255, 0.08));
+}
+:root[data-pal='sea'] {
+  --bg: light-dark(#e8f1f4, #13181c);
+  --g1: light-dark(#fbfeff, #1d262c);
+  --g2: light-dark(#d3e5ec, #0e1418);
+  --card: light-dark(#fbfdfe, #1c2229);
+  --glass: light-dark(rgba(250, 253, 255, 0.8), rgba(28, 34, 41, 0.82));
+  --ink: light-dark(#1d2a33, #eef1f4);
+  --ink2: light-dark(#5f7280, #a9b2bd);
+  --rule: light-dark(#d9e6ec, #2c343d);
+  --edge: light-dark(rgba(50, 90, 120, 0.16), rgba(255, 255, 255, 0.08));
+}
+:root[data-pal='rose'] {
+  --bg: light-dark(#f7ebe3, #191516);
+  --g1: light-dark(#fffaf6, #271f20);
+  --g2: light-dark(#efd3c3, #140f10);
+  --card: light-dark(#fffaf7, #221b1c);
+  --glass: light-dark(rgba(255, 250, 246, 0.8), rgba(34, 27, 28, 0.82));
+  --ink: light-dark(#2e2321, #f3eeee);
+  --ink2: light-dark(#86675f, #b9aaa7);
+  --rule: light-dark(#efdcd1, #3a2f2e);
+  --edge: light-dark(rgba(150, 90, 70, 0.18), rgba(255, 255, 255, 0.08));
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.55 'Noto Sans TC',
+    'PingFang TC',
+    'Microsoft JhengHei',
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

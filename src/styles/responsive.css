@@ -1,0 +1,80 @@
+/* Phone / narrow layout (< 900px): side panel moves below the map. */
+@media (max-width: 900px) {
+  #stage {
+    height: 70vh;
+    height: 70dvh;
+  }
+  #side {
+    position: static;
+    width: auto;
+    overflow: visible;
+    padding: 12px;
+  }
+  #layers {
+    width: min(250px, calc(100% - 20px));
+    left: 10px;
+    bottom: 10px;
+    padding: 8px 10px;
+  }
+  #head {
+    max-width: calc(100% - 130px);
+    padding: 8px 10px;
+  }
+  #head h1 {
+    font-size: 16px;
+  }
+  #head p {
+    display: none;
+  }
+  #bar {
+    padding-right: 0;
+    bottom: auto;
+    top: auto;
+  }
+  #bar {
+    position: absolute;
+    left: auto;
+    right: 10px;
+    bottom: 10px;
+    justify-content: flex-end;
+  }
+  #tdhint {
+    display: none;
+  }
+  #tdbtn {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  #rembtn {
+    right: 10px;
+    top: 10px;
+  }
+  #sunchip {
+    right: 10px;
+    top: 58px;
+  }
+  #sidebtn {
+    display: none;
+  }
+  body.sideclosed #side {
+    transform: none;
+    visibility: visible;
+  }
+  #rem {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+    max-height: 78vh;
+  }
+  #nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  #nums div:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+  }
+}

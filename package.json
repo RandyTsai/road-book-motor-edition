@@ -1,0 +1,20 @@
+{
+  "name": "moto0102-3d-roadbook",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "python3 scripts/build_data.py && python3 scripts/build_html.py && python3 scripts/make_gpx.py",
+    "build:html": "python3 scripts/build_html.py",
+    "format": "prettier --write \"src/**/*.{js,css}\"",
+    "video": "python3 scripts/render_video.py",
+    "smoke": "python3 scripts/smoke_test.py"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "prettier": "3.3.3"
+  },
+  "description": "3D motorcycle route book: terrain, route, stops, timing and saved links in one HTML file"
+}

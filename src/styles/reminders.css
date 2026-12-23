@@ -1,0 +1,81 @@
+/* 騎前提醒 panel and editable stay times. */
+#rem {
+  position: absolute;
+  z-index: 7;
+  right: var(--sr, 424px);
+  top: 64px;
+  width: 370px;
+  max-height: calc(100% - 80px);
+  overflow: auto;
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 14px 40px rgba(0, 0, 0, 0.25);
+  padding: 14px 16px;
+  display: none;
+  font-size: 14px;
+}
+#rem.open {
+  display: block;
+}
+#rem h2 {
+  margin: 0 30px 6px 0;
+  font-size: 18px;
+}
+#remx {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border: 0;
+  background: none;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--ink2);
+}
+#rem .now {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13.5px;
+}
+.rs {
+  border-top: 1px solid var(--rule);
+  padding: 6px 0;
+}
+.rs summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.rs ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.rs li {
+  margin: 3px 0;
+}
+.rst {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--rule);
+  padding: 6px 12px;
+  cursor: pointer;
+  min-height: 36px;
+}
+.aps {
+  margin-left: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--sign);
+  color: #1d232b;
+  font-weight: 700;
+  padding: 3px 8px;
+  cursor: pointer;
+}

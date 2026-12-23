@@ -1,0 +1,366 @@
+/* Right side panel: planner, profile, lists, export card, toast. */
+#side {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  bottom: 14px;
+  width: 396px;
+  transition: transform 0.25s ease;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 3;
+  scrollbar-width: thin;
+}
+.card {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow:
+    0 10px 30px rgba(60, 40, 10, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  padding: 14px 16px;
+}
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+#nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+}
+#nums div + div {
+  border-left: 1px solid var(--rule);
+  padding-left: 9px;
+}
+#nums output {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+#nums output span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink2);
+  margin-left: 2px;
+}
+#nums label {
+  font-size: 12px;
+  color: var(--ink2);
+}
+.deprow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 12px;
+}
+#depv {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#arr {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+#arr b {
+  color: var(--ink);
+}
+.dwrap {
+  position: relative;
+  padding-top: 20px;
+}
+#dep {
+  width: 100%;
+  accent-color: var(--red);
+  height: 30px;
+  margin: 0;
+}
+#sug {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+#sugt {
+  pointer-events: auto;
+  border: 0;
+  background: var(--sign);
+  color: #1d232b;
+  font-weight: 700;
+  font-size: 11.5px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#sug::after {
+  content: '';
+  width: 2px;
+  height: 16px;
+  background: var(--sign);
+  margin-top: 1px;
+}
+.dticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink2);
+}
+#keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+#keys span {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+#keys span.nt {
+  background: light-dark(#2b3550, #0d1424);
+  color: #fff;
+}
+#keys small {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--ink2);
+}
+#keys span.nt small {
+  color: #c9d2e6;
+}
+#gate {
+  margin: 10px 0 0;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: light-dark(#eaf1fb, #18263a);
+}
+#gate.bad {
+  background: light-dark(#fdeee9, #3a201a);
+  color: light-dark(#8d2a14, #ffb6a3);
+}
+#prof {
+  display: block;
+  width: 100%;
+  height: 150px;
+  touch-action: none;
+  cursor: crosshair;
+}
+#prof text {
+  font-size: 10.5px;
+  fill: var(--ink2);
+}
+#scrub {
+  width: 100%;
+  accent-color: var(--red);
+  height: 28px;
+  margin: 2px 0 0;
+}
+#scrubinfo {
+  font-size: 13px;
+  color: var(--ink2);
+  min-height: 20px;
+}
+#scrubinfo b {
+  color: var(--ink);
+}
+.btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.btns button {
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  min-height: 40px;
+  cursor: pointer;
+  background: var(--rule);
+  font-weight: 500;
+}
+.btns button.pri {
+  background: var(--ink);
+  color: var(--bg);
+}
+.btns button:focus-visible {
+  outline: 2px solid var(--red);
+}
+.gaps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+}
+.gap {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 50px;
+  gap: 8px;
+  align-items: center;
+}
+.gap .bar {
+  height: 9px;
+  border-radius: 5px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.gap .bar i {
+  display: block;
+  height: 100%;
+  background: var(--gas);
+  border-radius: 5px;
+}
+.gap.bad .bar i {
+  background: var(--red);
+}
+.gap span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#tank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+#tank input {
+  flex: 1;
+  accent-color: var(--gas);
+}
+#plan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#plan li {
+  display: grid;
+  grid-template-columns: 48px 18px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  align-items: start;
+}
+#plan li:hover,
+#plan li:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+#plan time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+#plan time.nt {
+  color: light-dark(#3a4a7a, #9cb2ff);
+}
+#plan .d {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: 5px;
+  background: var(--c);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 3px var(--c);
+}
+#plan .wpd {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#plan small {
+  display: block;
+  color: var(--ink2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translate(-50%, 40px);
+  opacity: 0;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: 10px;
+  z-index: 20;
+  transition: 0.25s;
+  max-width: 90vw;
+  font-size: 14px;
+  pointer-events: none;
+}
+#toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#roads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#roads li {
+  display: grid;
+  grid-template-columns: 6px 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#roads li:hover,
+#roads li:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+#roads .rsw {
+  width: 6px;
+  height: 100%;
+  min-height: 34px;
+  border-radius: 3px;
+  background: var(--c);
+}
+#roads small {
+  display: block;
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+#notesmode {
+  margin: 8px 0 0;
+}
+.filebtn {
+  position: relative;
+  overflow: hidden;
+}
+.filebtn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
