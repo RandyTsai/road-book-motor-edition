@@ -1,114 +1,194 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant-TW">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>1/2 北橫・宜蘭 機車環線 3D 路書</title>
-<link rel="artifact-thumbnail" href="thumb.png">
-<meta name="claude:search" content="可旋轉的 3D 地形路書，畫出台北經北橫公路到宜蘭礁溪泡溫泉，再走北宜公路看夜景或走濱海與平溪回台北的一日機車路線。可切換寫實地形與像模型一樣的分層等高線，拖動出發時間看各景點與管制點通過時間，光影跟著時間變成日落與夜景。標出打卡路標、咖啡、超商、加油站，附別人分享的照片連結、提醒面板、高度剖面、加油間距、飛越播放與 GPX 匯出。">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
-<style>/*__CSS__*/</style>
-</head>
-<body>
-<div id="stage">
- <div id="veil"></div>
- <canvas id="gl" tabindex="0" aria-label="3D 路線地形圖，拖曳旋轉、滾輪或雙指縮放"></canvas>
- <div id="pins"></div>
- <div id="rider"><i></i><span></span></div>
- <div id="load">載入地形中…</div>
- <div id="head">
-  <small>2027/1/2・白牌機車一日路書</small>
-  <h1>北橫入山・礁溪泡湯・夜騎回台北</h1>
-  <p>台7北橫 12:00 過大曼 → 明池・777 → 礁溪溫泉 → 北宜夜景／濱海平溪</p>
- </div>
- <button id="sidebtn" type="button" aria-controls="side" aria-expanded="true" title="收合右側欄">›</button>
- <button id="rembtn" class="tbtn" aria-expanded="false" aria-controls="rem">⚠ 騎前提醒</button>
- <div id="sunchip"><span id="sunbadge"></span><span id="sunlbl"></span></div>
- <section id="rem" aria-label="騎前提醒"><h2>騎前提醒</h2><button id="remx" aria-label="關閉">×</button><div id="remc"></div></section>
- <details id="layers" open>
-  <summary>地圖與圖層</summary>
-  <div class="lbl">色系</div>
-  <div id="pal" role="group" aria-label="色系"></div>
-  <div class="seg" role="radiogroup" aria-label="地形模式"><label><input type="radio" name="mode" value="real">寫實地形</label><label><input type="radio" name="mode" value="layer">分層等高線</label></div>
-  <label class="sl" id="exrow"><div><span>高度誇張</span><span id="exv">×2.5</span></div><input id="ex" type="range" min="1" max="6" step=".1"></label>
-  <label class="sl" id="gaprow" hidden><div><span>分層爆炸間距</span><span id="gapv"></span></div><input id="gap" type="range" min="0" max="2" step=".02"></label>
-  <div class="hr2"></div>
-  <label class="tg"><input type="checkbox" data-l="route" style="--k:var(--red)">路線</label>
-  <label class="tg"><input type="checkbox" data-l="roads" style="--k:#2f7fd8">道路分段＋公路標誌</label>
-  <label class="tg"><input type="checkbox" data-l="alt">另一條回程（灰）</label>
-  <label class="tg"><input type="checkbox" data-l="wp">途經點 A–E</label>
-  <label class="tg"><input type="checkbox" data-l="sign" style="--k:var(--sign)">打卡・路標<em id="n-sign"></em></label>
-  <label class="tg"><input type="checkbox" data-l="scenic" style="--k:var(--scenic)">景點・夜景<em id="n-scenic"></em></label>
-  <label class="tg"><input type="checkbox" data-l="cafe" style="--k:var(--cafe)">咖啡・小吃<em id="n-cafe"></em></label>
-  <label class="tg"><input type="checkbox" data-l="store" style="--k:var(--store)">便利商店<em id="n-store"></em></label>
-  <label class="tg"><input type="checkbox" data-l="gas" style="--k:var(--gas)">加油站<em id="n-gas"></em></label>
-  <label class="tg"><input type="checkbox" data-l="place">地名</label>
-  <label class="tg"><input type="checkbox" data-l="lines">等高線</label>
-  <label class="tg"><input type="checkbox" id="sunon" style="--k:var(--sign)">光影跟著時間</label>
-  <label class="tg"><input type="checkbox" data-l="lights" style="--k:var(--sign)">夜間燈海</label>
-  <div id="views"><button data-v="all">全景</button><button data-v="mtn">北橫</button><button id="vbtn" data-v="beiyi">北宜</button></div>
- </details>
- <div id="bar"><button id="tdbtn" type="button">收回成平面地圖</button><span id="tdhint"></span></div>
- <div id="pop" role="dialog"><button class="x" aria-label="關閉">×</button><div id="popc"></div></div>
-</div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>1/2 北橫・宜蘭 機車環線 3D 路書</title>
+    <link rel="artifact-thumbnail" href="thumb.png" />
+    <meta
+      name="claude:search"
+      content="可旋轉的 3D 地形路書，畫出台北經北橫公路到宜蘭礁溪泡溫泉，再走北宜公路看夜景或走濱海與平溪回台北的一日機車路線。可切換寫實地形與像模型一樣的分層等高線，拖動出發時間看各景點與管制點通過時間，光影跟著時間變成日落與夜景。標出打卡路標、咖啡、超商、加油站，附別人分享的照片連結、提醒面板、高度剖面、加油間距、飛越播放與 GPX 匯出。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /*__CSS__*/
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="veil"></div>
+      <canvas id="gl" tabindex="0" aria-label="3D 路線地形圖，拖曳旋轉、滾輪或雙指縮放"></canvas>
+      <div id="pins"></div>
+      <div id="rider"><i></i><span></span></div>
+      <div id="load">載入地形中…</div>
+      <div id="head">
+        <small>2027/1/2・白牌機車一日路書</small>
+        <h1>北橫入山・礁溪泡湯・夜騎回台北</h1>
+        <p>台7北橫 12:00 過大曼 → 明池・777 → 礁溪溫泉 → 北宜夜景／濱海平溪</p>
+      </div>
+      <button id="sidebtn" type="button" aria-controls="side" aria-expanded="true" title="收合右側欄">›</button>
+      <button id="rembtn" class="tbtn" aria-expanded="false" aria-controls="rem">⚠ 騎前提醒</button>
+      <button id="albbtn" class="tbtn" aria-expanded="false" aria-controls="alb">📷 旅程相簿<em id="albn"></em></button>
+      <div id="sunchip"><span id="sunbadge"></span><span id="sunlbl"></span></div>
+      <section id="rem" aria-label="騎前提醒">
+        <h2>騎前提醒</h2>
+        <button id="remx" aria-label="關閉">×</button>
+        <div id="remc"></div>
+      </section>
+      <section id="alb" aria-label="旅程相簿">
+        <h2>旅程相簿 <small id="albsum"></small></h2>
+        <button id="albx" aria-label="關閉">×</button>
+        <div class="albbar">
+          <label class="filebtn pri"
+            ><span>＋ 整批上傳照片</span><input id="albfile" type="file" accept="image/*" multiple aria-label="整批上傳照片"
+          /></label>
+        </div>
+        <p class="hint" id="albmode"></p>
+        <p class="hint">依照片的 GPS 自動分到最近的停靠點；沒有 GPS 就用拍攝時間對時間表推算。點照片，地圖會飛到拍照的位置。</p>
+        <p id="albprog" hidden></p>
+        <div id="albview" hidden></div>
+        <div id="albc"></div>
+      </section>
+      <details id="layers" open>
+        <summary>地圖與圖層</summary>
+        <div class="lbl">色系</div>
+        <div id="pal" role="group" aria-label="色系"></div>
+        <div class="seg" role="radiogroup" aria-label="地形模式">
+          <label><input type="radio" name="mode" value="real" />寫實地形</label
+          ><label><input type="radio" name="mode" value="layer" />分層等高線</label>
+        </div>
+        <label class="sl" id="exrow"
+          ><div><span>高度誇張</span><span id="exv">×2.5</span></div>
+          <input id="ex" type="range" min="1" max="6" step=".1"
+        /></label>
+        <label class="sl" id="gaprow" hidden
+          ><div><span>分層爆炸間距</span><span id="gapv"></span></div>
+          <input id="gap" type="range" min="0" max="2" step=".02"
+        /></label>
+        <div class="hr2"></div>
+        <label class="tg"><input type="checkbox" data-l="route" style="--k: var(--red)" />路線</label>
+        <label class="tg"><input type="checkbox" data-l="roads" style="--k: #2f7fd8" />道路分段＋公路標誌</label>
+        <label class="tg"><input type="checkbox" data-l="alt" />另一條回程（灰）</label>
+        <label class="tg"><input type="checkbox" data-l="wp" />途經點 A–E</label>
+        <label class="tg"><input type="checkbox" data-l="sign" style="--k: var(--sign)" />打卡・路標<em id="n-sign"></em></label>
+        <label class="tg"><input type="checkbox" data-l="scenic" style="--k: var(--scenic)" />景點・夜景<em id="n-scenic"></em></label>
+        <label class="tg"><input type="checkbox" data-l="cafe" style="--k: var(--cafe)" />咖啡・小吃<em id="n-cafe"></em></label>
+        <label class="tg"><input type="checkbox" data-l="store" style="--k: var(--store)" />便利商店<em id="n-store"></em></label>
+        <label class="tg"><input type="checkbox" data-l="gas" style="--k: var(--gas)" />加油站<em id="n-gas"></em></label>
+        <label class="tg"><input type="checkbox" data-l="photos" style="--k: var(--red)" />我的照片</label>
+        <label class="tg"><input type="checkbox" data-l="track" style="--k: #0b7285" />實際軌跡（GPX）</label>
+        <label class="tg"><input type="checkbox" data-l="place" />地名</label>
+        <label class="tg"><input type="checkbox" data-l="lines" />等高線</label>
+        <label class="tg"><input type="checkbox" id="sunon" style="--k: var(--sign)" />光影跟著時間</label>
+        <label class="tg"><input type="checkbox" data-l="lights" style="--k: var(--sign)" />夜間燈海</label>
+        <div id="views">
+          <button data-v="all">全景</button><button data-v="mtn">北橫</button><button id="vbtn" data-v="beiyi">北宜</button>
+        </div>
+      </details>
+      <div id="bar">
+        <button id="tdbtn" type="button">收回成平面地圖</button><button id="locbtn" type="button">📍 我在哪</button
+        ><span id="tdhint"></span>
+      </div>
+      <div id="me" hidden><i></i></div>
+      <div id="locinfo" hidden role="status" aria-live="polite"></div>
+      <div id="pop" role="dialog">
+        <button class="x" aria-label="關閉">×</button>
+        <div id="popc"></div>
+      </div>
+    </div>
 
-<div id="side">
- <section class="card">
-  <div class="seg" role="radiogroup" aria-label="回程路線"><label><input type="radio" name="var" value="beiyi">回程：北宜夜景</label><label><input type="radio" name="var" value="coast">回程：濱海＋平溪</label></div>
-  <div id="nums">
-   <div><label>總里程</label><output id="o-km"></output></div>
-   <div><label>純騎乘</label><output id="o-t"></output></div>
-   <div><label>最高點</label><output id="o-max"></output></div>
-   <div><label>累積爬升</label><output id="o-up"></output></div>
-  </div>
-  <div class="deprow"><span>出發時間 <b id="depv"></b></span><span id="arr"></span></div>
-  <div class="dwrap"><div id="sug"><button id="sugt" type="button" title="套用建議出發時間"></button></div><input id="dep" type="range" aria-label="出發時間"></div>
-  <div class="dticks"><span>04:00</span><span>06:00</span><span>08:00</span><span>10:00</span><span>11:00</span></div>
-  <div id="keys"></div>
-  <p id="gate"></p>
-  <label class="tg" style="margin-top:6px"><input type="checkbox" id="slow" style="--k:var(--red)">保守估時（較慢的機車估算）</label>
- </section>
+    <div id="side">
+      <section class="card">
+        <div class="seg" role="radiogroup" aria-label="回程路線">
+          <label><input type="radio" name="var" value="beiyi" />回程：北宜夜景</label
+          ><label><input type="radio" name="var" value="coast" />回程：濱海＋平溪</label>
+        </div>
+        <div id="nums">
+          <div><label>總里程</label><output id="o-km"></output></div>
+          <div><label>純騎乘</label><output id="o-t"></output></div>
+          <div><label>最高點</label><output id="o-max"></output></div>
+          <div><label>累積爬升</label><output id="o-up"></output></div>
+        </div>
+        <div class="deprow">
+          <span>出發時間 <b id="depv"></b></span><span id="arr"></span>
+        </div>
+        <div class="dwrap">
+          <div id="sug"><button id="sugt" type="button" title="套用建議出發時間"></button></div>
+          <input id="dep" type="range" aria-label="出發時間" />
+        </div>
+        <div class="dticks"><span>04:00</span><span>06:00</span><span>08:00</span><span>10:00</span><span>11:00</span></div>
+        <div id="keys"></div>
+        <p id="gate"></p>
+        <label class="tg" style="margin-top: 6px"
+          ><input type="checkbox" id="slow" style="--k: var(--red)" />保守估時（較慢的機車估算）</label
+        >
+      </section>
 
- <section class="card">
-  <h2>高度剖面與時間軸</h2>
-  <svg id="prof" aria-label="沿路線的海拔剖面"></svg>
-  <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="沿路線移動">
-  <div id="scrubinfo"></div>
-  <div class="btns"><button id="tourbtn" class="pri" type="button">▶ 飛越播放</button><button id="recbtn" type="button">● 飛越＋錄影</button></div>
- </section>
+      <section class="card" id="ride" aria-label="騎乘紀錄"></section>
 
- <section class="card">
-  <h2>行經道路</h2>
-  <ul id="roads"></ul>
-  <p class="srcnote">藍色盾牌＝省道、白色方牌＝縣道。開啟圖層「道路分段＋公路標誌」後，路線會依道路分色；點一列可以飛到那一段。</p>
- </section>
+      <section class="card">
+        <h2>高度剖面與時間軸</h2>
+        <svg id="prof" aria-label="沿路線的海拔剖面"></svg>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="沿路線移動" />
+        <div id="scrubinfo"></div>
+        <div class="btns">
+          <button id="tourbtn" class="pri" type="button">▶ 飛越播放</button><button id="recbtn" type="button">● 飛越＋錄影</button>
+        </div>
+      </section>
 
- <section class="card">
-  <h2>加油間距</h2>
-  <div id="tank"><span>油箱續航</span><input id="range" type="range" min="80" max="250" step="5" value="150"><b id="rangev">150 km</b></div>
-  <div class="gaps" id="gaps"></div>
-  <p class="srcnote">建議加油點之間的距離；超過續航一半標紅。標「可能已打烊／還沒開」是依你的時間表算的。</p>
- </section>
+      <section class="card">
+        <h2>行經道路</h2>
+        <ul id="roads"></ul>
+        <p class="srcnote">藍色盾牌＝省道、白色方牌＝縣道。開啟圖層「道路分段＋公路標誌」後，路線會依道路分色；點一列可以飛到那一段。</p>
+      </section>
 
- <section class="card">
-  <h2>沿途時間表</h2>
-  <ul id="plan"></ul>
-  <p class="srcnote">騎乘時間依 Google 機車路線換算，加上停留與大曼等放行；停留時間在「騎前提醒」裡調。</p>
- </section>
+      <section class="card">
+        <h2>加油間距</h2>
+        <div id="tank">
+          <span>油箱續航</span><input id="range" type="range" min="80" max="250" step="5" value="150" /><b id="rangev">150 km</b>
+        </div>
+        <div class="gaps" id="gaps"></div>
+        <p class="srcnote">建議加油點之間的距離；超過續航一半標紅。標「可能已打烊／還沒開」是依你的時間表算的。</p>
+      </section>
 
- <section class="card">
-  <h2>帶走路線</h2>
-  <div class="btns"><button id="gpxdl" class="pri" type="button">下載 GPX</button><button id="gpxcp" type="button">複製 GPX</button></div>
-  <p class="srcnote">GPX 是目前選的回程版本，含路線與停靠點，可匯入 Google 我的地圖、OsmAnd、Garmin。</p>
-  <h2 style="margin-top:14px">我的連結備份</h2>
-  <div class="btns"><button id="notesexp" type="button">匯出</button><button id="notescp" type="button">複製</button><label class="filebtn btns-like"><button type="button" tabindex="-1">匯入</button><input id="notesimp" type="file" accept="application/json,.json" aria-label="匯入我的連結 JSON"></label><button id="notessync" type="button" hidden>同步本機連結</button></div>
-  <p class="srcnote" id="notesmode"></p>
-  <p class="srcnote">資料：地形 AWS Terrain Tiles；路線 Valhalla（OpenStreetMap）；店家與加油站 © OpenStreetMap 貢獻者與網路分享；管制資訊：中央社、自由時報、公路局。營業時間出發前請再確認。</p>
- </section>
-</div>
-<div id="toast" role="status"></div>
-<script type="application/json" id="data">__DATA__</script>
-<script>__APP__</script>
-</body>
+      <section class="card">
+        <h2>沿途時間表</h2>
+        <ul id="plan"></ul>
+        <p class="srcnote">騎乘時間依 Google 機車路線換算，加上停留與大曼等放行；停留時間在「騎前提醒」裡調。</p>
+      </section>
+
+      <section class="card">
+        <h2>帶走路線</h2>
+        <div class="btns">
+          <button id="gpxdl" class="pri" type="button">下載 GPX</button><button id="gpxcp" type="button">複製 GPX</button>
+        </div>
+        <p class="srcnote">GPX 是目前選的回程版本，含路線與停靠點，可匯入 Google 我的地圖、OsmAnd、Garmin。</p>
+        <h2 style="margin-top: 14px">我的連結備份</h2>
+        <div class="btns">
+          <button id="notesexp" type="button">匯出</button><button id="notescp" type="button">複製</button
+          ><label class="filebtn btns-like"
+            ><button type="button" tabindex="-1">匯入</button
+            ><input id="notesimp" type="file" accept="application/json,.json" aria-label="匯入我的連結 JSON" /></label
+          ><button id="notessync" type="button" hidden>同步本機連結</button>
+        </div>
+        <p class="srcnote" id="notesmode"></p>
+        <p class="srcnote">
+          資料：地形 AWS Terrain Tiles；路線 Valhalla（OpenStreetMap）；店家與加油站 © OpenStreetMap
+          貢獻者與網路分享；管制資訊：中央社、自由時報、公路局。營業時間出發前請再確認。
+        </p>
+      </section>
+    </div>
+    <div id="toast" role="status"></div>
+    <script type="application/json" id="data">
+      __DATA__
+    </script>
+    <script>
+      __APP__;
+    </script>
+  </body>
 </html>

@@ -1,7 +1,7 @@
 /**
  * The stop card that opens when a pin (or a timetable row) is clicked:
  * description, hours, the curated links found by research, the rider's own saved links
- * ("我的連結" — add any https URL) and quick search buttons.
+ * ("我的連結" — add any https URL), the rider's photos of this stop ("我的照片" tab) and quick search buttons.
  */
 import { $, esc, isSafeUrl, toast } from '../core/dom.js';
 import { rt, kmOf } from '../core/state.js';
@@ -10,6 +10,8 @@ import { cv, project } from '../scene/renderer.js';
 import { clockAt, fmt, status } from '../model/time.js';
 import { CAT_NAME, SRC_LABEL } from '../core/categories.js';
 import { notesFor, addNote, removeNote, notesMode, onNotesChange } from '../services/notes.js';
+import { photosFor, photosMode, onPhotosChange } from '../services/photos.js';
+import { uploadPhotos } from './album.js';
 
 const pop = $('pop');
 const body = $('popc');
@@ -30,11 +32,36 @@ export function linkList(links, { removable = false } = {}) {
     .join('')}</ul>`;
 }
 
+let tab = 'links'; // which "mine" tab is open: 'links' | 'photos' (kept while switching stops)
+
 function notesSection(p) {
   const mine = notesFor(p.name);
+  const photos = photosFor(p.name);
+  const tabs = `<div class="mtabs" role="tablist">
+    <button type="button" role="tab" data-tab="links" aria-selected="${tab === 'links'}">我的連結${mine.length ? ' ' + mine.length : ''}</button>
+    <button type="button" role="tab" data-tab="photos" aria-selected="${tab === 'photos'}">我的照片${photos.length ? ' ' + photos.length : ''}</button>
+  </div>`;
+  if (tab === 'photos') {
+    const where = photosMode() === 'cloud' ? '存在這個路書' : '存在這台裝置';
+    return `<div class="mine">${tabs}
+      ${
+        photos.length
+          ? `<div class="agg">${photos
+              .map(
+                (ph) =>
+                  `<button type="button" class="th" data-ph="${esc(ph.id)}"><img src="${esc(ph.thumbSrc)}" alt="" loading="lazy" /></button>`,
+              )
+              .join('')}</div>`
+          : '<p class="hint">還沒有照片。上傳的照片會直接放在這個點；在「旅程相簿」整批上傳則會自動分配。</p>'
+      }
+      <div class="phact"><label class="filebtn"><span>＋ 上傳照片到這裡</span><input id="popfile" type="file" accept="image/*" multiple aria-label="上傳照片到這個停靠點" /></label>
+        <button type="button" class="albopen">看旅程相簿</button></div>
+      <p class="hint">${where}・自動壓縮到 1600px</p>
+    </div>`;
+  }
   const where = notesMode() === 'cloud' ? '存在這個路書（跨裝置同步）' : '存在這台裝置的瀏覽器';
-  return `<div class="mine">
-    <div class="lkh">我的連結 <small>${mine.length ? mine.length + ' 則・' : ''}${where}</small></div>
+  return `<div class="mine">${tabs}
+    <div class="lkh"><small>${where}</small></div>
     ${linkList(mine, { removable: true })}
     <form class="addlink" autocomplete="off">
       <input name="u" type="url" inputmode="url" placeholder="貼上 Threads／IG／FB／新聞網址" aria-label="網址" required>
@@ -100,16 +127,54 @@ body.addEventListener('submit', async (e) => {
     render();
   }
 });
-body.addEventListener('click', async (e) => {
-  const i = e.target.dataset?.rm;
-  if (i == null) return;
-  // Look the note up by its stable id (not list position) so a cloud update mid-click can't delete the wrong one.
-  const note = notesFor(rt.popP.name).find((n) => String(n.id) === i);
-  if (note && confirm(`刪除這個連結？\n${note.t || note.u}`)) await removeNote(note);
-  render();
+// Two-step delete inside the card. The artifact sandbox blocks confirm()/alert(), so we can't use a browser dialog:
+// first click arms the × button ("確定刪除？"), a second click within 5 s deletes, otherwise it disarms.
+let armed = null;
+// Tabs, photo thumbnails and the album shortcut.
+body.addEventListener('click', (e) => {
+  const t = e.target.closest?.('[data-tab]');
+  if (t) {
+    tab = t.dataset.tab;
+    render();
+    return;
+  }
+  const th = e.target.closest?.('button.th');
+  if (th) document.dispatchEvent(new CustomEvent('photo:open', { detail: th.dataset.ph }));
+  if (e.target.closest?.('.albopen')) document.dispatchEvent(new CustomEvent('photo:open'));
+});
+body.addEventListener('change', (e) => {
+  if (e.target.id !== 'popfile' || !rt.popP) return;
+  uploadPhotos(e.target.files, rt.popP.name).then(render);
 });
 
-// Re-render when notes arrive from the cloud (unless the user is typing in the form).
-onNotesChange(() => {
-  if (rt.popP && !body.contains(document.activeElement)) render();
+body.addEventListener('click', async (e) => {
+  const btn = e.target.closest?.('button.rm');
+  if (!btn) return;
+  const id = btn.dataset.rm;
+  if (armed?.id !== id) {
+    disarm();
+    armed = { id, btn, timer: setTimeout(disarm, 5000) };
+    btn.classList.add('armed');
+    btn.textContent = '確定刪除？';
+    return;
+  }
+  disarm();
+  // Look the note up by its stable id (not list position) so a cloud update mid-click can't delete the wrong one.
+  const note = notesFor(rt.popP.name).find((n) => String(n.id) === id);
+  if (note) await removeNote(note);
+  render();
 });
+function disarm() {
+  if (!armed) return;
+  clearTimeout(armed.timer);
+  armed.btn.classList.remove('armed');
+  armed.btn.textContent = '×';
+  armed = null;
+}
+
+// Re-render when notes arrive from the cloud (unless the user is typing in the form).
+const rerender = () => {
+  if (rt.popP && !body.contains(document.activeElement)) render();
+};
+onNotesChange(rerender);
+onPhotosChange(rerender);

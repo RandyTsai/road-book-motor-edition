@@ -1,0 +1,324 @@
+/* 旅程相簿 panel, photo thumbnails (also used in the stop card), photo markers on the map. */
+
+#albbtn {
+  right: calc(var(--sr, 424px) + 138px); /* left of the 騎前提醒 button */
+  top: 16px;
+  transition: right 0.25s;
+}
+#albbtn em {
+  font-style: normal;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12px;
+}
+#albbtn em:empty {
+  display: none;
+}
+
+#alb {
+  position: absolute;
+  z-index: 7;
+  right: var(--sr, 424px);
+  top: 64px;
+  width: 400px;
+  max-height: calc(100% - 80px);
+  overflow: auto;
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 14px 40px rgba(0, 0, 0, 0.25);
+  padding: 14px 16px;
+  display: none;
+  font-size: 14px;
+}
+#alb.open {
+  display: block;
+}
+#alb h2 {
+  margin: 0 30px 8px 0;
+  font-size: 18px;
+}
+#alb h2 small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink2);
+  margin-left: 6px;
+}
+#albx {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border: 0;
+  background: none;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--ink2);
+}
+.albbar {
+  display: flex;
+  gap: 8px;
+}
+.filebtn > span {
+  display: inline-block;
+  border-radius: 10px;
+  padding: 9px 14px;
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.filebtn.pri > span {
+  background: var(--ink);
+  color: var(--bg);
+}
+.hint {
+  margin: 6px 0;
+  color: var(--ink2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#albprog {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+/* viewer */
+#albview {
+  margin: 10px 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+#albview img {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #000;
+}
+.vmeta {
+  margin: 6px 2px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.vmeta b {
+  color: var(--ink);
+}
+.vact {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.vact label {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.vact select {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+}
+.vact .rm {
+  min-height: 34px;
+  padding: 0 12px;
+  width: auto;
+}
+
+/* groups (timeline) */
+.ag {
+  position: relative;
+  padding: 8px 0 8px 20px;
+  border-left: 2px solid var(--rule);
+  margin-left: 8px;
+}
+.ag.empty {
+  padding-bottom: 4px;
+}
+.ag.empty .agh {
+  opacity: 0.6;
+}
+.agh {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.agh .wpdot,
+.agh .dot {
+  position: absolute;
+  left: -11px;
+  top: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font: 700 11px/20px system-ui;
+  font-style: normal;
+  text-align: center;
+}
+.agh .dot {
+  left: -7px;
+  top: 13px;
+  width: 12px;
+  height: 12px;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.agh small {
+  color: var(--ink2);
+  font-size: 12px;
+}
+.ag.unplaced {
+  border-left-style: dashed;
+}
+
+/* thumbnails (album + stop card) */
+.agg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.th {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--bg);
+  cursor: pointer;
+}
+.th img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.th span {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.th span:empty {
+  display: none;
+}
+.th.sel,
+.th:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: -3px;
+}
+.albempty {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+/* stop card: 我的連結 / 我的照片 tabs */
+.mtabs {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.mtabs button {
+  border: 0;
+  background: none;
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ink2);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.mtabs button[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--red);
+}
+.phact {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.phact .albopen {
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* photo markers on the map */
+.phm {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.phm img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+body.video #albbtn,
+body.video #alb,
+body.video .phm {
+  display: none !important;
+}
+
+@media (max-width: 899px) {
+  /* stack under 騎前提醒 so the title card stays readable */
+  #albbtn {
+    right: 10px;
+    top: 58px;
+  }
+  #sunchip {
+    top: 106px !important;
+  }
+  #alb {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+    max-height: 82vh;
+  }
+}

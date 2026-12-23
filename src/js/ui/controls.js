@@ -10,6 +10,7 @@ import { realMat, setRealHeights } from '../scene/terrainReal.js';
 import { setLayerHeights } from '../scene/terrainLayered.js';
 import { placeLights } from '../scene/nightLights.js';
 import { updateRouteVisibility } from '../scene/routes.js';
+import { updateTrackVisibility } from '../scene/track.js';
 import { applySun } from '../scene/daylight.js';
 import { PALETTES } from '../scene/palettes.js';
 import { applyPalette } from '../scene/theme.js';
@@ -35,6 +36,7 @@ export function initControls() {
       store.set('vis', vis);
       if (inp.dataset.l === 'roads') rebuildRoutes();
       updateRouteVisibility();
+      updateTrackVisibility();
       realMat.uniforms.lines.value = vis.lines;
       drawProfile();
       applySun(clockAt(S.km));

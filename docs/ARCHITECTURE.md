@@ -20,15 +20,15 @@ data/user_links.json ┤   (+ scripts/pois_def.py)                ├─► scri
 ```
 core/      data · state · store · geo · heights · dom · categories
   ▲
-model/     time · sun · gpx                 （純計算）
+model/     time · sun · gpx · exif · photoPlace · track   （純計算）
   ▲
 scene/     renderer → palettes/plate/terrain*/routes/nightLights → theme/daylight/hover/camera/tour
   ▲
-ui/        pins · popup · profile · lists · reminders · refresh · controls · exportCard
+ui/        album · ride · locate · pins · popup · profile · lists · reminders · refresh · controls · exportCard
   ▲
 main.js                                      （也負責把 services 的函式注入給 scene/tour）
 
-services/  notes · downloads   只依賴 core；由 ui 與 main 使用
+services/  notes · photos · tracks · downloads   只依賴 core 與 model；由 ui 與 main 使用
 ```
 
 下層從不 import 上層。scene 要通知 UI 時用注入的 callback（`configureTour({onKm, save})`）。同一層內有少數模組互相 import，例如 `ui/refresh` 和 `ui/reminders`。這些都只在**函式被呼叫時**才用到對方，不會在 import 當下執行，所以 ES module 的循環依賴在這裡是安全的。
@@ -86,3 +86,41 @@ services/  notes · downloads   只依賴 core；由 ui 與 main 使用
 | 輸入任意途經點與日期，自動產生路書 | 把 `scripts/fetch_in_browser.js` 和 `pois_def.py` 的研究步驟做成後端服務（Valhalla、Overpass、地形瓦片，加上 LLM 做社群搜尋與整理），輸出同一份 `data.json` 格式 |
 | 即時 GPS 定位 | 獨立網址（PWA）用 `navigator.geolocation.watchPosition`，投影到 `X()`／`Z()` 後畫一個 marker。claude.ai artifact 沙盒不能取得定位 |
 | 騎乘照片 | 照片存在 `assets` 或物件儲存空間；metadata 存 `{lat,lon,time,poi?}`，依時間或 GPS 對到路線 km；再加一個「旅程相簿」面板 |
+
+## 8. 我的照片（services/photos.js、model/exif.js、model/photoPlace.js、ui/album.js）
+
+```
+File ─► readExif(原始 bytes) ─► createImageBitmap ─► canvas 縮成 1600px／360px JPEG
+                                                      │
+                            placePhoto(exif) ◄────────┘   GPS → 2 km 內最近的點；離路線 3 km 內就沿路線找最近的點
+                                 │                        只有時間 → 預定時間表推算 km；都沒有 → 未歸位
+                                 ▼
+        cloud：assets.upload ×2 → db.doc('photos/<id>').set({poi, how, lat, lon, km, time, a, th, sig…})
+        local：IndexedDB 'moto0102' / 'photos'（meta 和兩個 Blob 存同一筆）
+```
+
+- 走 cloud 的條件是 `db` 和 `assets` 都拿得到（只有編輯者以上才有 `assets`）。其他人會讀到雲端照片，但新照片存在本機。
+- 顯示網址：雲端用 `"/_blob/" + id`，本機用 `URL.createObjectURL(blob)`。
+- 用 `sig = 檔名|大小|修改時間` 避免同一批照片重複上傳。
+- 刪除時先刪資料庫那一筆，再刪兩個 asset。這樣就算 asset 刪除失敗，也只會留下沒人指向的檔案，不會出現破圖。
+- 其他模組要打開相簿並選取某張照片：`document.dispatchEvent(new CustomEvent('photo:open', {detail: id}))`。
+- 沙盒會擋 `confirm()`／`alert()`，所以所有刪除都用「按兩次」確認。
+
+## 9. 騎乘紀錄與我在哪（model/track.js、services/tracks.js、scene/track.js、ui/ride.js、ui/locate.js）
+
+**GPX 匯入**
+```
+File(.gpx) ─► parseGpx（regex 讀 trkpt／rtept：lat、lon、ele、time）─► 抽稀（每 15 m 或每 30 s 留一點）＋累積 km
+          ─► cloud：assets.upload(JSON {v:1, pts:[[lat,lon,ele,t,km]…]}) ＋ db.doc('tracks/<id>').set({name,a,km,start,end,n,ts})
+             local：IndexedDB 'tracks'（同樣的 pack 格式）
+          ─► photos.replaceWithTrack(track)：how 為 time／none／track 的照片重新歸位
+          ─► onTracksChange → scene/track.buildTrack ＋ ui/ride.renderRide
+```
+- `compareWithPlan`：停靠點依 km 排序，**依序**比對。每站從上一站的「抵達點」開始往後找，第一次進入半徑（400 m 加上 `p.off`）就算抵達，離開後騎超過 1 km 沒回來才算離開。終點只在軌跡後半段尋找，避免起點和終點都在台北而互相誤判。
+- 時間：GPX 是 UTC，換成 epoch ms 後以**瀏覽器時區**顯示。照片 EXIF 沒有時區，`Date.parse` 也當成本地時間，所以兩者可以直接比較。
+- `activeTrack()` 對雲端軌跡採延遲載入（`fetch('/_blob/'+a)`），載入完成會再觸發一次 change。
+
+**我在哪**
+- `navigator.geolocation.watchPosition`：`enableHighAccuracy`、`maximumAge 10 s`、`timeout 20 s`。`visibilitychange` 時暫停或恢復，不記錄任何點。
+- 資訊卡：`nearestOnRoute` 算出路線 km → 下一個 wp／有停留的點 → 下一個 `gas && rec` 加上 `status(p, ETA)` → 還沒過大曼就用 `GATE.win` 找趕得上的那一班。ETA 用 `rideMin` 差值。
+- claude.ai artifact 的 iframe 沒有 geolocation 權限，會直接回 `PERMISSION_DENIED`（code 1），這時顯示改用 GitHub Pages 的說明。

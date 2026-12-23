@@ -12,7 +12,7 @@ import shutil
 import subprocess
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-CSS_ORDER = ["base", "map", "controls", "popup", "reminders", "panel", "responsive"]
+CSS_ORDER = ["base", "map", "controls", "popup", "reminders", "album", "ride", "panel", "responsive"]
 
 
 def read(path):

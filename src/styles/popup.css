@@ -229,3 +229,13 @@
 .addlink button:disabled {
   opacity: 0.5;
 }
+
+/* Armed state of the two-step delete button */
+.lk .rm.armed {
+  width: auto;
+  padding: 0 10px;
+  background: #e2482b;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}

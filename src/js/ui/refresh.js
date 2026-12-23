@@ -16,6 +16,9 @@ import { closePopup } from './popup.js';
 import { drawProfile, setScrub } from './profile.js';
 import { renderGaps, renderPlan, renderRoads } from './lists.js';
 import { renderReminders } from './reminders.js';
+import { renderRide } from './ride.js';
+import { buildTrack } from '../scene/track.js';
+import { activeTrack } from '../services/tracks.js';
 
 /** Totals for the selected variant. */
 export function renderStats() {
@@ -89,12 +92,14 @@ export function refreshAll() {
   drawProfile();
   setScrub(S.km, true);
   renderReminders();
+  renderRide(); // planned times changed → re-compare with the real track
   store.set('start', S.start);
 }
 
 /** Rebuild route tubes + shields (after mode, variant, exaggeration or road toggle changes). */
 export function rebuildRoutes() {
   buildRoutes();
+  buildTrack(activeTrack());
   buildShields();
 }
 

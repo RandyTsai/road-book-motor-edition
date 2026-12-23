@@ -19,5 +19,7 @@
 - 明池：2026 起由六福接手，開放狀態待確認。
 
 ## claude.ai artifact
-- 已宣告的 capability：`downloads`（GPX、錄影、備份）、`db`（「我的連結」放在 `notes` collection）。
+- 已宣告的 capability：`downloads`（GPX、錄影、備份）、`db`（`notes` 我的連結、`photos` 照片資料、`tracks` 軌跡資料）、`assets`（照片檔與軌跡 JSON，只有編輯者能上傳）。
+- artifact 沙盒不允許 geolocation；「我在哪」只在 https 的獨立網址（GitHub Pages）能用。
+- 沙盒會擋 `confirm()`、`alert()`、`prompt()`，確認動作請在頁面內做（例如按兩次）。
 - 更新時用 `publish_files` 上傳 `index.html`。artifact 已分享給特定人，所以要加 `shared_live: "users"`。

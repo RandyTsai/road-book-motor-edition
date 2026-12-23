@@ -1,5 +1,5 @@
 /**
- * HTML overlay on top of the canvas: POI pins, place names, road shields and the rider marker.
+ * HTML overlay on top of the canvas: POI pins, place names, road shields, the rider's photos and the rider marker.
  * Positions are re-projected every frame; labels that would overlap are hidden (dots stay).
  */
 import { POIS, D } from '../core/data.js';
@@ -12,6 +12,7 @@ import { clockAt, gateInfo, fmt } from '../model/time.js';
 import { CAT_COLOR } from '../core/categories.js';
 import { openPopup, positionPopup } from './popup.js';
 import { noteCounts } from '../services/notes.js';
+import { allPhotos, photoCounts } from '../services/photos.js';
 
 const layer = $('pins');
 const rider = $('rider');
@@ -73,14 +74,36 @@ export function refreshCounts() {
   for (const c of ['sign', 'scenic', 'cafe', 'store', 'gas']) $('n-' + c).textContent = POIS.filter((p) => p.cat === c && inVar(p)).length;
 }
 
-/** Small badge on pins that have saved links. */
+/** Small badge on pins: number of saved links + photos. */
 export function refreshBadges() {
   const counts = noteCounts();
+  const pc = photoCounts();
   for (const p of POIS) {
-    const n = counts.get(p.name) || 0;
+    const n = (counts.get(p.name) || 0) + (pc.get(p.name) || 0);
     p.badgeEl.hidden = !n;
     p.badgeEl.textContent = n;
   }
+}
+
+/* ---- photo markers: round thumbnails where photos were taken (GPS) ---- */
+let photoMarks = [];
+/** Rebuild photo markers after the photo list changes (called from main.js). */
+export function syncPhotoMarkers() {
+  for (const m of photoMarks) m.el.remove();
+  photoMarks = allPhotos()
+    .filter((ph) => (ph.how === 'gps' || ph.how === 'track') && ph.lat != null)
+    .map((ph) => {
+      const el = document.createElement('button');
+      el.className = 'phm';
+      el.title = ph.poi || '照片';
+      el.innerHTML = `<img src="${esc(ph.thumbSrc)}" alt="" loading="lazy" />`;
+      el.onclick = (e) => {
+        e.stopPropagation();
+        document.dispatchEvent(new CustomEvent('photo:open', { detail: ph.id }));
+      };
+      layer.prepend(el); // under the stop pins
+      return { lon: ph.lon, lat: ph.lat, el };
+    });
 }
 
 /* ---- per-frame placement ---- */
@@ -120,6 +143,10 @@ export function renderOverlay() {
       p.el.classList.toggle('nolabel', hit && p.cat !== 'wp');
       if (!hit || p.cat === 'wp') boxes.push(b);
     } else p.el.classList.add('nolabel');
+  }
+  for (const m of photoMarks) {
+    const [x, y, z] = project(m.lon, m.lat, yOf(elevAt(m.lon, m.lat)) + 0.1);
+    place(m.el, x, y, z, vis.photos);
   }
   for (const p of places) {
     const [x, y, z] = project(p.lon, p.lat, yOf(elevAt(p.lon, p.lat)) + 0.3);

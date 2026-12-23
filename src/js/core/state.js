@@ -21,7 +21,7 @@ export const S = {
 };
 
 export const vis = Object.assign(
-  { roads: 1, route: 1, alt: 1, wp: 1, sign: 1, scenic: 1, cafe: 1, store: 1, gas: 1, place: 1, lines: 1, lights: 1 },
+  { roads: 1, route: 1, alt: 1, wp: 1, sign: 1, scenic: 1, cafe: 1, store: 1, gas: 1, place: 1, lines: 1, lights: 1, photos: 1, track: 1 },
   store.get('vis', {}),
 );
 

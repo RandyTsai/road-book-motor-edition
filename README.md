@@ -58,6 +58,9 @@ git push -u origin main
 | 光影 | 依 2027/1/2 的太陽位置打光，日落後地形會變暗，城鎮燈海亮起。 |
 | 停靠點 | 點開 pin 可以看到：說明、營業時間、開門狀態，以及研究找到的 Threads／IG／圖文連結。 |
 | **我的連結** | 在每個點貼上自己找到的 Threads／IG／FB／新聞網址並儲存，pin 上會顯示數量，也可以匯出、匯入備份。 |
+| **旅程相簿** | 整批上傳整趟的照片，依照片 GPS 或拍攝時間**自動分到各停靠點**，再依「起點 → A → B …」排成時間軸。點照片，地圖會飛到拍照位置。停靠點卡片裡也有「我的照片」分頁。詳見下一節。 |
+| **騎乘紀錄** | 騎完匯入 Strava、Garmin 的 GPX：地圖上畫出實際路線，逐站比對「預估幾點到、實際幾點到、停了多久」。沒有 GPS 的照片會改用實際軌跡重新歸位。 |
+| **我在哪** | 騎乘中打開路書按「📍 我在哪」：藍點、路線第幾 km、下一站、下個加油站（到達時有沒有開）、大曼趕不趕得上。**需要用 GitHub Pages 版本開啟**，claude.ai 上不能定位。 |
 | 提醒 | 「騎前提醒」面板：大曼管制、北橫補給中斷、冬季裝備、北宜夜騎注意事項，以及可調的各點停留時間。 |
 | 其他 | 高度剖面兼時間軸、加油間距、沿途時間表、行經道路清單、飛越播放（可錄成 WebM）、GPX 下載和複製、右側欄可以收合。 |
 
@@ -65,6 +68,100 @@ git push -u origin main
 - **在 claude.ai 上開的路書**：存在路書的雲端資料庫，換裝置也看得到。分享對象之中，有編輯或參與權限的人也能新增。
 - **單檔 HTML 或 GitHub Pages**：存在這台裝置的瀏覽器。可以用「我的連結備份 → 匯出」把它們存成 JSON。
 - 想把連結永久寫進路書：把匯出的 JSON 存成 `data/user_links.json`，再執行 `npm run build`，連結就會併進各點的「別人分享的照片與心得」。
+
+---
+
+## 旅程相簿：怎麼上傳照片、照片存在哪裡
+
+### 上傳照片
+有兩個入口：
+
+| 入口 | 用法 | 照片會放到哪個點 |
+|---|---|---|
+| **整批上傳**（推薦，騎完一次上傳） | 按右上「📷 旅程相簿」→「＋ 整批上傳照片」，一次選好整趟的照片（手機可多選） | **自動歸位**（規則見下面） |
+| **單一停靠點** | 點地圖上的停靠點 → 卡片切到「我的照片」分頁 →「＋ 上傳照片到這裡」 | 直接放在這個點 |
+
+上傳完成後，畫面下方會顯示結果，例如「已加入 48 張，45 張依 GPS，2 張依時間，1 張未歸位」。同一張照片重複上傳會自動略過。
+
+### 自動歸位的規則
+1. **照片有 GPS**：放到 2 km 內最近的停靠點。如果附近沒有停靠點，但照片離路線在 3 km 內，就放到「沿路線最接近」的停靠點。離路線更遠的照片（例如別趟旅程的）放進「未歸位」。這些照片在地圖上也會以圓形縮圖標出拍攝位置（圖層「我的照片」）。
+2. **照片沒有 GPS、但有拍攝時間**：拿拍攝時間（只看幾點幾分）對照**預定時間表**，推算當時騎到哪裡，再放到最接近的停靠點。實際行程和時間表差很多時，可能會放錯點，請到相簿手動修正。
+3. **兩者都沒有**：放進「未歸位」。
+
+（已匯入騎乘軌跡時，第 2 條會改用**實際軌跡**推算，準確很多，見下一節。）
+
+任何照片都可以手動修正：在旅程相簿點一下照片，用「放到」下拉選單改成別的停靠點。
+
+> **手機注意事項**
+> - **iPhone**：照片預設是 HEIC 格式，Chrome 讀不了；從 Safari 上傳時，iOS 會自動轉成 JPEG。如果遇到「無法讀取」，可以到「設定 → 相機 → 格式」改成「最相容」。
+> - **GPS 資訊**：有些手機在網頁選擇照片時會拿掉位置資訊（iOS 的選擇畫面要點「選項」並開啟「位置」）。少了 GPS 的照片會改用拍攝時間歸位。
+> - **通訊軟體**：從 LINE、Messenger 傳過來的照片通常已經沒有 EXIF（GPS 和時間都被拿掉），請上傳手機相簿裡的原始照片。
+
+### 處理與儲存機制
+每張照片在**你的瀏覽器裡**先做三件事，再上傳或儲存：
+1. 從原始檔讀出 GPS 和拍攝時間（EXIF）。原始檔不會被上傳。
+2. 壓縮成長邊 1600px 的 JPEG（約 200–500 KB），另外做一張 360px 的縮圖。
+3. 自動歸位。
+
+照片存在哪裡，取決於你在哪裡打開路書：
+
+| 開在哪裡 | 照片存在 | 誰看得到 | 注意 |
+|---|---|---|---|
+| **claude.ai 路書，而且你有編輯權限**（擁有者或編輯者） | 路書的**檔案空間**存圖片檔，**資料庫**（`photos` collection）每張照片一筆，記錄停靠點、GPS、時間和圖片 id | 這個路書的所有分享對象，換裝置也看得到 | 相簿上方會顯示已用空間／上限 |
+| **claude.ai 路書，但只有檢視權限** | 這台裝置的瀏覽器（IndexedDB） | 只有你自己 | 看得到擁有者上傳的雲端照片，但自己的照片只存在本機 |
+| **單檔 HTML、GitHub Pages** | 這台裝置的瀏覽器（IndexedDB） | 只有你自己、只在這台裝置 | 不會上傳到任何地方。**清除瀏覽器的網站資料會一起刪除**，換瀏覽器或換電腦也看不到 |
+
+刪除照片要按兩次（「刪除」→「確定刪除？」），因為刪除後就救不回來了：會一併刪掉資料庫那一筆和兩個圖片檔。
+
+### 未來可以擴充
+- 獨立網頁版改存到雲端空間（例如 Cloudflare R2），就能跨裝置。只要在 `services/photos.js` 加一個 backend。
+- 一鍵輸出「旅程圖卡」，或讓飛越影片搭配照片。
+
+---
+
+## 騎乘當天怎麼用：Strava 記錄＋路書看藍點＋事後匯入 GPX
+
+### 使用步驟
+1. **出發前**：手機開 Strava（或 Garmin 手錶、OsmAnd、Geo Tracker），按「開始記錄」，再開 Google Maps 導航。Strava 會在背景記錄，螢幕關掉也照記。
+2. **騎乘中**：休息時打開路書網頁，按地圖下方「**📍 我在哪**」，幾秒內會出現藍點和資訊卡：
+   - 你在路線第幾 km、離路線多遠
+   - 下一站還有幾 km
+   - 下個加油站還有幾 km、預估到達時有沒有開
+   - 還沒過大曼的話：預估幾點到、趕得上哪一班放行
+   再按一次按鈕就停止定位。關掉螢幕或切到別的 App 會自動暫停，回到路書時會自動接著定位。
+3. **騎完後**：從 Strava 匯出 GPX，在右側欄「**騎乘紀錄**」按「＋ 匯入 GPX 軌跡」。
+
+### 怎麼從各 App 拿到 GPX
+| App | 步驟 |
+|---|---|
+| Strava | 用**電腦瀏覽器**打開 strava.com 的這次活動 → 左側「⋯」→「匯出 GPX」。手機 App 沒有這個選項。 |
+| Garmin Connect | 網頁版打開活動 → 右上齒輪 →「匯出為 GPX」 |
+| OsmAnd | 我的位置 → 軌跡 → 長按軌跡 →「分享／匯出」 |
+| Geo Tracker（Android） | 軌跡清單 → 選軌跡 →「匯出」→ GPX |
+
+### 匯入後會看到什麼
+- **地圖**：深藍綠色的線是實際軌跡，紅色是計畫路線（圖層「實際軌跡（GPX）」可以開關）。
+- **比對表**：每個停靠點的「預估到達／實際到達／差幾分鐘／實際停留 vs 預估停留」，最上面一行是出發時間。晚了 5 分鐘以上標紅色，早到標綠色。點一列，地圖會飛到那個點。
+  - 判斷「到過這個點」的方式：軌跡進入停靠點 400 m 範圍內（離馬路遠的點會再放寬）就算抵達；離開範圍、騎超過 1 km 都沒再回來才算離開。
+  - 同一個鎮上的點（例如礁溪溫泉、礁溪晚餐）可能共用同一段停留。
+- **照片**：已經上傳、但沒有 GPS 的照片，會改用「拍攝時間 → 那時軌跡在哪」重新歸位，標示為「🛰 依實際軌跡」。之後上傳的照片也一樣。有 GPS 或你手動指定過的照片不會被改動。
+- **儲存**：只存解析後的軌跡點（經緯度、海拔、時間），**原始 GPX 不會上傳**。存放位置和照片一樣：在 claude.ai 而且你有編輯權限時，存在路書的檔案空間＋資料庫；否則存在這台裝置的瀏覽器。可以匯入多份軌跡，用下拉選單切換。
+
+### 「我在哪」為什麼要用 GitHub Pages 版本
+藍點用的是瀏覽器的 **Geolocation API**：手機 GPS 晶片算出位置，瀏覽器在你按「允許」之後交給網頁。限制有三個：
+- **網址必須是 https**：GitHub Pages、Netlify 都可以。直接打開單檔 HTML（`file://`）在手機上多半不行。
+- **claude.ai 的路書頁面不允許定位**：它在沙盒裡執行，按了只會看到說明。
+- **只有網頁開著時才會定位**：瀏覽器的規定，所以完整軌跡交給 Strava。
+
+**手機版設定步驟（一次就好）：**
+1. 照上面「放到個人 GitHub 並開 Pages」的步驟，拿到 `https://<帳號>.github.io/<repo>/` 網址。
+2. 用手機瀏覽器打開這個網址（iPhone 用 Safari、Android 用 Chrome）。
+3. 加到主畫面，之後就像 App 一樣一點就開：iPhone 按「分享」→「加入主畫面」；Android 按「⋮」→「加到主畫面」。
+4. 第一次按「📍 我在哪」時選「允許」。iPhone 如果之前拒絕過，要到「設定 → Safari → 位置」改回「詢問」。
+
+> 位置只在你的手機上計算和顯示，不會傳給任何伺服器，也不會被記錄。
+
+> 注意：GitHub Pages 版本裡的「我的連結、照片、軌跡」存在**那支手機的瀏覽器**，和 claude.ai 上的路書是分開的。騎完要把軌跡放到 claude.ai 路書的話，在電腦上的 claude.ai 路書再匯入一次 GPX 就好。
 
 ---
 
@@ -80,7 +177,7 @@ npm run build        # data/*.json → data/data.json → index.html → gpx/*.g
 npm run build:html   # 只改了 src/ 的程式或樣式時，用這個比較快
 npm run format       # 用 prettier 整理 src/ 的排版
 npm run video        # 重新產生飛越影片（需要 playwright 和 ffmpeg）
-npm run smoke        # 無頭瀏覽器冒煙測試：開頁、開卡片、新增／刪除連結、重新載入（需要 playwright）
+npm run smoke        # 無頭瀏覽器冒煙測試：連結、照片、GPX 匯入比對、我在哪（需要 playwright；用 tests/fixtures 的範例檔）
 ```
 
 開發的循環：改 `src/` 或 `scripts/` → `npm run build:html` → 在瀏覽器重新整理 `index.html`。
@@ -101,6 +198,8 @@ src/
     controls.css           左下圖層面板
     popup.css              停靠點卡片、連結列表、「我的連結」表單
     reminders.css          騎前提醒面板
+    album.css              旅程相簿、照片縮圖、地圖上的照片標記
+    ride.css               騎乘紀錄卡、我在哪（藍點與資訊卡）
     panel.css              右側欄
     responsive.css         手機版（寬度 < 900px）
   js/
@@ -112,11 +211,15 @@ src/
       geo.js               DEM 解碼與取樣、經緯度轉場景座標、圓角地圖範圍
       heights.js           海拔換算成場景高度（寫實／分層）
       dom.js               $、esc（防 XSS）、isSafeUrl、toast
+      idb.js               IndexedDB 小工具（photos、tracks 兩個 store）
       categories.js        類別名稱、顏色、來源徽章文字
     model/                 純計算，不碰畫面
       time.js              時間表模擬（騎乘時間、大曼放行、營業時間）
       sun.js               太陽高度與方位角
       gpx.js               產生 GPX
+      exif.js              從 JPEG 讀出 GPS 與拍攝時間
+      photoPlace.js        照片自動歸位（GPS → 實際軌跡 → 時間表 → 未歸位）
+      track.js             GPX 解析、總計、逐站比對計畫、某時刻的位置
     scene/                 three.js 3D 場景
       renderer.js          renderer、相機、控制器、燈光、共用 uniform、world group
       palettes.js          三套色系的數值
@@ -125,14 +228,18 @@ src/
       terrainReal.js       寫實地形 mesh、shader、邊緣側牆
       terrainLayered.js    分層平板（頂面用 shader 裁切，側牆用 marching squares 產生）
       routes.js            路線 tube、道路分色、atKm()
+      track.js             實際軌跡 tube
       nightLights.js       夜間燈海
       daylight.js          光影跟著時間變化
       hover.js             滑鼠反光、分層 hover 浮起
       camera.js            預設視角、flyTo、2D／3D 切換
       tour.js              飛越播放、錄影、window.__tour
     ui/                    DOM 介面
-      pins.js              pin、地名、路牌、騎士位置（每幀投影＋防重疊）
-      popup.js             停靠點卡片＋我的連結表單
+      pins.js              pin、地名、路牌、照片標記、騎士位置（每幀投影＋防重疊）
+      popup.js             停靠點卡片：我的連結／我的照片分頁
+      album.js             旅程相簿面板（上傳、時間軸分組、檢視、移動、刪除）
+      ride.js              騎乘紀錄卡（匯入 GPX、比對表）
+      locate.js            我在哪（Geolocation 藍點＋下一站／加油／大曼資訊）
       profile.js           高度剖面兼時間軸（setScrub）
       lists.js             加油間距、沿途時間表、行經道路
       reminders.js         騎前提醒與停留時間
@@ -141,6 +248,8 @@ src/
       exportCard.js        GPX、飛越、連結備份
     services/
       notes.js             我的連結：雲端（claude.ai db）或 localStorage，加上匯出／匯入
+      photos.js            我的照片：壓縮、歸位、雲端（assets＋db）或 IndexedDB
+      tracks.js            騎乘軌跡：雲端（assets＋db）或 IndexedDB，多份軌跡切換
       downloads.js         存檔（claude.ai downloads capability 或一般下載）
 scripts/
   pois_def.py              ★ 停靠點、道路分段、提醒、大曼時段（要改內容就改這裡）
@@ -148,6 +257,7 @@ scripts/
   build_html.py            esbuild 打包＋內嵌，產生 index.html
   make_gpx.py              產生 gpx/*.gpx
   render_video.py          飛越影片
+  smoke_test.py            無頭瀏覽器冒煙測試
   fetch_in_browser.js      重新抓原始路線、地形、OSM（在瀏覽器 Console 執行）
 data/
   raw.json                 主環線：Valhalla 路線、地形網格、OSM 店家
@@ -155,6 +265,7 @@ data/
   links.json               研究整理出的分享連結（依 POI 名稱）
   user_links.json          （選用）從 App 匯出的「我的連結」
   data.json                建置產物
+tests/fixtures/            測試用範例：照片（有 GPS、只有時間、沒有 EXIF 各一張）、一份模擬騎乘 GPX
 docs/                      截圖、ARCHITECTURE.md
 gpx/  video/               輸出
 ```
@@ -165,7 +276,7 @@ gpx/  video/               輸出
 
 詳見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。重點如下：
 
-- **單向依賴**：`core` ← `model` ← `scene` ← `ui` ← `main`；`services` 只依賴 `core`，由 `ui` 和 `main` 使用。`model` 不碰 DOM，也不碰 three.js。scene 需要通知 UI 時（例如飛越播放時移動時間軸），由 `main.js` 注入 callback（`configureTour`）。
+- **單向依賴**：`core` ← `model` ← `scene` ← `ui` ← `main`；`services` 只依賴 `core` 和 `model`，由 `ui` 和 `main` 使用。`model` 不碰 DOM，也不碰 three.js。scene 需要通知 UI 時（例如飛越播放時移動時間軸），由 `main.js` 注入 callback（`configureTour`）。
 - **狀態**：使用者設定都在 `S`（會存進 localStorage），圖層開關在 `vis`，動畫用的暫存值在 `rt`。改完設定之後，呼叫 `ui/refresh.js` 的 `refreshAll()`、`applyMode()` 或 `changeVariant()` 重新繪製。
 - **座標**：場景單位是公里，x 朝東、z 朝南、y 朝上。`world` group 的 `scale.y` 就是 2D／3D 的「抬升」程度。
 - **安全**：所有來自資料或使用者輸入的文字，都要先經過 `esc()` 才能放進 HTML。連結只允許 `https://` 開頭（`isSafeUrl`）。

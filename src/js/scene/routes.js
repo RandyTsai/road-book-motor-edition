@@ -30,7 +30,7 @@ const segMat = (c) =>
 const tubes = {};
 
 /** Polyline path (layered mode) or smooth curve (realistic mode) through points. */
-function pathThrough(V) {
+export function pathThrough(V) {
   if (S.mode !== 'layer') return new THREE.CatmullRomCurve3(V, false, 'centripetal');
   const cp = new THREE.CurvePath();
   for (let i = 1; i < V.length; i++) cp.add(new THREE.LineCurve3(V[i - 1], V[i]));
@@ -38,7 +38,7 @@ function pathThrough(V) {
 }
 
 /** Scene heights for route points in the current mode. */
-function heightsFor(pts) {
+export function heightsFor(pts) {
   if (S.mode !== 'layer') return pts.map((p) => yOf(elevAt(p.lon, p.lat)));
   const lv = pts.map((p) => {
     const e = elevAt(p.lon, p.lat);
