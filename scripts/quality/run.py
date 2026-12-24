@@ -1,5 +1,8 @@
 """Quality gates — one command runs every check and writes reports/QUALITY.md.
 
+Project settings live in quality.config.json at the project root (see the quality-gates skill's
+templates/quality.config.json). This file is the same for every project.
+
     python scripts/quality/run.py               # fast gates (about 1 minute)
     python scripts/quality/run.py --mutation    # + mutation testing (slow, ~10–20 minutes)
     python scripts/quality/run.py --smoke       # + browser smoke test (needs playwright)
@@ -33,9 +36,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / ".tools"
 REPORT = ROOT / "reports" / "QUALITY.md"
-PURE = ["src/js/model", "src/js/core"]  # the unit-tested layers
-
-GATES = {"coverage": 90.0, "crap": 10.0, "dry": 0.8}
+CFG = json.loads((ROOT / "quality.config.json").read_text(encoding="utf-8"))
+PURE = CFG["unit_tested_paths"]  # the layers covered by unit tests (CRAP + mutation run here)
+GATES = {"coverage": 90.0, "crap": 10.0, "dry": 0.8, **CFG.get("thresholds", {})}
 
 # Pinned versions of Uncle Bob's tools (update deliberately, then re-run the gates).
 BOB = {
@@ -47,8 +50,6 @@ BOB = {
 TOOL_DEPS = ["tree-sitter>=0.24", "tree-sitter-language-pack>=0.7,<2"]
 
 WIN = os.name == "nt"
-NPX = shutil.which("npx") or "npx"
-NODE = shutil.which("node") or "node"
 
 
 # ---------------------------------------------------------------------------------------- helpers
@@ -98,11 +99,9 @@ def bob(tool, *args, cwd=ROOT):
 def gate_unit():
     step("Unit tests + coverage (vitest)")
     shutil.rmtree(ROOT / "coverage", ignore_errors=True)
-    code, out = run([NPX, "vitest", "run", "--coverage"])
-    m = re.search(r"Tests\s+(?:(\d+) failed \| )?(\d+) passed", out)
-    failed = int(m.group(1) or 0) if m else None
-    passed = int(m.group(2)) if m else 0
-    summary = ROOT / "coverage" / "coverage-summary.json"
+    code, out = run(CFG["unit_test_with_coverage"], shell=True)
+    passed, failed = count_tests(out)
+    summary = ROOT / CFG.get("coverage_summary", "coverage/coverage-summary.json")
     cov = json.loads(summary.read_text())["total"] if summary.exists() else None
     print(out[-1500:])
     return [
@@ -113,12 +112,21 @@ def gate_unit():
             "ok": code == 0 and failed == 0 and passed > 0,
         },
         {
-            "name": "覆蓋率（core＋model）",
+            "name": "覆蓋率（" + "、".join(PURE) + "）",
             "standard": f"行 ≥ {GATES['coverage']:.0f}%",
             "result": f"行 {cov['lines']['pct']:.1f}%・分支 {cov['branches']['pct']:.1f}%" if cov else "沒有報告",
             "ok": bool(cov) and cov["lines"]["pct"] >= GATES["coverage"],
         },
     ]
+
+
+def count_tests(out):
+    """Passed/failed counts from vitest, jest, pytest or go test output."""
+    for pat in (r"Tests\s+(?:(\d+) failed \| )?(\d+) passed", r"Tests:\s+(?:(\d+) failed, )?(\d+) passed", r"(?:(\d+) failed, )?(\d+) passed"):
+        m = re.search(pat, out)
+        if m:
+            return int(m.group(2)), int(m.group(1) or 0)
+    return 0, None
 
 
 CRAP_ROW = re.compile(r"^(\S+)\s+(\S+)\s+(\d+)\s+([\d.]+%|N/A)\s+([\d.]+)\s*$")
@@ -153,10 +161,14 @@ def gate_dry():
     # dryer reads TypeScript but not plain .js; JavaScript is valid TypeScript syntax, so copy as .ts
     tmp = ROOT / ".metrics" / "dry-src"
     shutil.rmtree(tmp, ignore_errors=True)
-    for f in (ROOT / "src" / "js").rglob("*.js"):
-        dst = tmp / f.relative_to(ROOT / "src" / "js").with_suffix(".ts")
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(f, dst)
+    for root in CFG["dry_paths"]:
+        for f in (ROOT / root).rglob("*"):
+            if f.is_file() and f.suffix in CFG.get("source_suffixes", [".js", ".ts", ".py", ".java", ".go", ".clj"]):
+                dst = tmp / root / f.relative_to(ROOT / root)
+                if f.suffix in (".js", ".mjs", ".jsx"):
+                    dst = dst.with_suffix(".ts")
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(f, dst)
     code, out = bob("dryer", "--threshold", str(GATES["dry"]), ".", cwd=tmp)
     print(out[-1500:])
     none = "No duplicate candidates" in out
@@ -174,12 +186,14 @@ def gate_dry():
 
 def gate_layers():
     step("Layer rules")
-    code, out = run([NODE, "scripts/quality/check_layers.mjs"])
+    if not CFG.get("layers_command"):
+        return []
+    code, out = run(CFG["layers_command"], shell=True)
     print(out)
     return [
         {
             "name": "依賴方向",
-            "standard": "core ← model ← scene/services ← ui",
+            "standard": CFG.get("layers_rule", "見 scripts/quality/check_layers.mjs"),
             "result": "全部符合" if code == 0 else out.splitlines()[0],
             "ok": code == 0,
             "detail": None if code == 0 else ("依賴方向違規", "```\n" + out + "\n```"),
@@ -203,7 +217,7 @@ def allowed_mutants():
 def gate_mutation():
     step("Mutation testing (Uncle Bob's mutator) — slow")
     code, out = bob(
-        "mutator", "--mutate-all", "--use-existing-coverage", "--test-command", f"{NPX} vitest run --reporter=dot", *PURE
+        "mutator", "--mutate-all", "--use-existing-coverage", "--test-command", CFG["unit_test_quiet"], *CFG.get("mutation_paths", PURE)
     )
     killed = len(re.findall(r"^KILLED\s", out, re.M))
     survivors = [" ".join(l.split()[1:]) for l in out.splitlines() if l.startswith("SURVIVED")]
@@ -228,14 +242,16 @@ def gate_mutation():
 
 
 def gate_smoke():
-    step("Browser smoke test")
-    code, out = run([sys.executable, "scripts/smoke_test.py"])
+    step("Smoke / end-to-end test")
+    if not CFG.get("smoke_command"):
+        return []
+    code, out = run(CFG["smoke_command"], shell=True)
     passed = len(re.findall(r"^PASS ", out, re.M))
     failed = re.findall(r"^FAIL (.*)", out, re.M)
     print(out[-2000:])
     return [
         {
-            "name": "瀏覽器冒煙測試",
+            "name": "冒煙／端到端測試",
             "standard": "全部通過",
             "result": f"{passed} 通過" + (f"、{len(failed)} 失敗" if failed else ""),
             "ok": code == 0 and passed > 0,

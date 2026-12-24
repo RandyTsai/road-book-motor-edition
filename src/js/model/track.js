@@ -42,7 +42,7 @@ function pointOf(attrs, body) {
 function rawPoints(text) {
   const raw = [];
   for (const m of text.matchAll(POINT_RE)) {
-    const p = pointOf(m[2] ?? m[5], m[3] ?? '');
+    const p = pointOf(m[2] || m[5], m[3] || ''); // attrs/body of <x ...>…</x>, or of a self-closing <x .../>
     if (p) raw.push(p);
   }
   return raw;
@@ -80,13 +80,16 @@ export function parseGpx(text) {
   return { name, pts: thin(raw) };
 }
 
-/** Minutes spent moving faster than MOVING_KMH between two timed points. */
+/**
+ * Minutes spent moving faster than MOVING_KMH between two points. No extra guard is needed for
+ * missing or out-of-order times: they give a negative or enormous time gap, i.e. a speed ≤ 0 or
+ * close to 0, and an equal time gives 0 minutes either way.
+ */
 function movingMin(a, b) {
-  if (!a.t || !b.t || b.t <= a.t) return 0;
   const h = (b.t - a.t) / 3600000;
   return (b.km - a.km) / h > MOVING_KMH ? h * 60 : 0;
 }
-const climb = (a, b) => (a.ele != null && b.ele != null && b.ele > a.ele ? b.ele - a.ele : 0);
+const climb = (a, b) => (a.ele != null && b.ele != null ? Math.max(0, b.ele - a.ele) : 0);
 
 /** Totals: distance, start/end (ms), moving minutes, climb. */
 export function summarize(track) {
@@ -101,6 +104,9 @@ export function summarize(track) {
   const last = P[P.length - 1];
   return { km: last.km, start: first.t, end: last.t, moving, up, timed: !!(first.t && last.t) };
 }
+
+/** "At the stop" radius (km): 400 m, plus how far the stop sits from the road (p.off, metres). */
+export const visitRadius = (p) => VISIT_KM + (p.off || 0) / 1000;
 
 /**
  * One visit to a stop, searching from index `lo`: the first point inside radius R, until the
@@ -131,7 +137,7 @@ export function compareWithPlan(track) {
   return stops.map((p, idx) => {
     const isFinish = idx === stops.length - 1;
     const lo = isFinish ? Math.max(from, Math.floor(P.length * 0.5)) : from;
-    const v = findVisit(P, p, VISIT_KM + (p.off || 0) / 1000, lo);
+    const v = findVisit(P, p, visitRadius(p), lo);
     if (v) from = v.i;
     return { p, plan: clockAt(kmOf(p)), planStay: stayOf(p), arrive: v && todOf(P[v.i].t), leave: v && todOf(P[v.j].t) };
   });

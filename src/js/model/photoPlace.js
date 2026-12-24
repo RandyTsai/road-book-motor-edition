@@ -40,15 +40,14 @@ export function nearestOnRoute(pt) {
 }
 
 /** Route position at a km (nearest vertex is plenty for grouping). */
-function pointAtKm(km) {
-  const pts = ROUTE_PTS[S.variant];
-  let best = pts[0];
-  for (const p of pts) if (Math.abs(p.km - km) < Math.abs(best.km - km)) best = p;
-  return best;
+export function pointAtKm(km) {
+  // ties keep the earlier point
+  return ROUTE_PTS[S.variant].reduce((best, p) => (Math.abs(p.km - km) < Math.abs(best.km - km) ? p : best));
 }
 
 /** Stop nearest along the route to a km. */
-const stopNearKm = (km) => POIS.filter(inVar).reduce((a, p) => (!a || Math.abs(kmOf(p) - km) < Math.abs(kmOf(a) - km) ? p : a), null);
+export const stopNearKm = (km) =>
+  POIS.filter(inVar).reduce((a, p) => (!a || Math.abs(kmOf(p) - km) < Math.abs(kmOf(a) - km) ? p : a), null);
 
 /** Minutes after midnight from "YYYY-MM-DDTHH:MM:SS". */
 export const minutesOf = (iso) => {
@@ -73,7 +72,7 @@ export function byPosition(pt) {
   let poi = null;
   if (near && near.d <= NEAR_STOP_KM) poi = near.p;
   else if (onRoute.d <= NEAR_ROUTE_KM) poi = stopNearKm(onRoute.km);
-  return { poi: poi?.name ?? null, how: 'gps', km: onRoute.km, lat: pt.lat, lon: pt.lon };
+  return { poi: poi ? poi.name : null, how: 'gps', km: onRoute.km, lat: pt.lat, lon: pt.lon };
 }
 
 /** Rule 2b: a clock time against the planned timetable. */
@@ -85,7 +84,7 @@ export function byTimetable(tod) {
   }
   if (best.diff > TIME_TOLERANCE_MIN) return NONE;
   const p = pointAtKm(best.km);
-  return { poi: stopNearKm(best.km)?.name ?? null, how: 'time', km: best.km, lat: p.lat, lon: p.lon };
+  return { poi: stopNearKm(best.km).name, how: 'time', km: best.km, lat: p.lat, lon: p.lon };
 }
 
 /**

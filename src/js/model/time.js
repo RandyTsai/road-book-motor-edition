@@ -51,7 +51,7 @@ export function passGate(tg) {
 }
 
 /** Arrive at a planned stop at t → departure time, or null when it is (nearly) closed and skipped. */
-function visitStop(p, t, res) {
+export function visitStop(p, t, res) {
   if (p.close != null && t > p.close - 15) {
     res.skip.add(p.name);
     return null;
@@ -76,7 +76,7 @@ export function simulate(start) {
     marks.push([e.k, t, 'a']);
     if (e.gate) {
       res.gate = passGate(t);
-      t = res.gate.open ?? t + 600;
+      t = res.gate.open === null ? t + 600 : res.gate.open; // missed every window: assume the next morning
     } else {
       const out = visitStop(e.p, t, res);
       if (out == null) continue; // skipped: no departure mark

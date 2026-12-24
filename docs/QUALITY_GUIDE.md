@@ -63,7 +63,11 @@ python scripts/quality/run.py --smoke      # 加上瀏覽器冒煙測試（要�
 > Windows 注意：`mutator` 會暫時修改原始碼再自動還原；執行時不要同時開編輯器改 `src/`。
 
 ## 5. 標準可以調整
-門檻寫在 `scripts/quality/run.py` 最上面的 `GATES`，例如覆蓋率 90%、CRAP 10、相似度 0.8。Uncle Bob 本人用的是 CRAP 10、相似度 0.8、存活變異體 0。
+門檻寫在專案根目錄的 `quality.config.json`（`thresholds`），例如覆蓋率 90%、CRAP 10、相似度 0.8。哪些資料夾算純邏輯、變異測試跑哪些檔案，也都在這個檔案裡設定。Uncle Bob 本人用的是 CRAP 10、相似度 0.8、存活變異體 0。
 
-## 6. 和 Claude 協作的約定
+## 6. 變異測試目前的範圍（待辦）
+變異測試只跑最常修改的三個模組：`model/time.js`（時間模擬）、`model/track.js`（GPX 比對）、`model/photoPlace.js`（照片歸位）。
+其餘模組（`core/geo.js`、`model/sun.js`、`model/exif.js`、`model/gpx.js` 等）在 2026-12-23 的第一次掃描中還有存活的變異體，列為待辦。要處理時，把檔案加進 `quality.config.json` 的 `mutation_paths`，再補精確測試。
+
+## 7. 和 Claude 協作的約定
 見 `CLAUDE.md` 的「工作約定」：每次改動都要先寫或更新測試，跑完品質閘門，commit 訊息寫清楚為什麼、改了什麼、怎麼證明，並附上報告。

@@ -1,0 +1,25 @@
+{
+  "_comment": "Settings for scripts/quality/run.py (quality-gates skill). See docs/QUALITY_GUIDE.md.",
+  "unit_tested_paths": ["src/js/model", "src/js/core"],
+  "unit_test_with_coverage": "npx vitest run --coverage",
+  "unit_test_quiet": "npx vitest run --reporter=dot",
+  "coverage_summary": "coverage/coverage-summary.json",
+  "mutation_paths": ["src/js/model/time.js", "src/js/model/track.js", "src/js/model/photoPlace.js"],
+  "dry_paths": ["src/js"],
+  "source_suffixes": [".js"],
+  "layers_command": "node scripts/quality/check_layers.mjs",
+  "layers_rule": "core ← model ← scene/services ← ui",
+  "layers": {
+    "root": "src/js",
+    "allowed": {
+      "core": ["core"],
+      "model": ["core", "model"],
+      "scene": ["core", "model", "scene"],
+      "services": ["core", "model", "services"],
+      "ui": ["core", "model", "scene", "services", "ui"]
+    },
+    "packages": { "three": ["scene"] }
+  },
+  "smoke_command": "python scripts/smoke_test.py",
+  "thresholds": { "coverage": 90, "crap": 10, "dry": 0.8 }
+}

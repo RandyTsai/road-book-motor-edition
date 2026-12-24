@@ -200,6 +200,7 @@ npm run smoke        # 無頭瀏覽器冒煙測試：連結、照片、GPX 匯�
 | 變異測試：測試本身有沒有用（Uncle Bob 的 mutator） | 沒有存活的變異體 |
 | 瀏覽器冒煙測試 | 全部通過 |
 
+- **設定**：`quality.config.json`（門檻、哪些資料夾算純邏輯、變異測試範圍）。這套檢驗來自可重複使用的 `quality-gates` skill。
 - **在哪看結果**：GitHub 的 Actions 頁、README 徽章、`reports/QUALITY.md`。
 - **每一關的意思、紅了怎麼辦**：見 [`docs/QUALITY_GUIDE.md`](docs/QUALITY_GUIDE.md)。
 - **AI 的工作約定**：見 `CLAUDE.md`。
@@ -289,7 +290,8 @@ tests/unit/                單元測試（vitest；測試名稱用中文描述�
 tests/fixtures/            測試用範例：照片（有 GPS、只有時間、沒有 EXIF 各一張）、一份模擬騎乘 GPX
 docs/                      截圖、ARCHITECTURE.md、QUALITY_GUIDE.md（品質閘門怎麼看）、GITHUB_SETUP.md
 reports/QUALITY.md         最近一次的品質報告
-scripts/quality/           品質閘門：run.py（總指揮）、check_layers.mjs（依賴方向）、mutants_allowed.txt
+quality.config.json        品質閘門設定（門檻、範圍、指令）
+scripts/quality/           品質閘門：run.py（總指揮）、check_layers.mjs（依賴方向）、mutants_allowed.txt（等價變異與理由）
 .github/workflows/         CI：ci.yml（每次 push）、mutation.yml（每週＋手動）
 gpx/  video/               輸出
 ```
