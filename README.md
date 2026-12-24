@@ -1,5 +1,8 @@
 # 路書 Moto Roadbook — 1/2 北橫・礁溪・夜騎回台北
 
+![CI](https://github.com/<帳號>/<repo>/actions/workflows/ci.yml/badge.svg)
+<!-- 上傳到 GitHub 後，把上面的 <帳號>/<repo> 換成你的，這個徽章就會顯示最新一次檢查是綠色或紅色。 -->
+
 一個 3D 機車路書。目前收錄的是 2027/1/2 一日環線，所有地形、路線、停靠點、時間表和連結都包在**一個 `index.html`** 裡，雙擊就能開。
 
 ![寫實地形](docs/preview.png)
@@ -12,12 +15,15 @@
 ## 目錄
 1. [怎麼看、怎麼分享](#怎麼看怎麼分享)
 2. [功能](#功能)
-3. [開發環境與建置](#開發環境與建置)
-4. [專案結構](#專案結構)
-5. [程式架構](#程式架構)
-6. [常見修改怎麼做](#常見修改怎麼做)
-7. [資料格式](#資料格式)
-8. [資料來源與授權](#資料來源與授權)
+3. [旅程相簿：上傳照片與儲存機制](#旅程相簿怎麼上傳照片照片存在哪裡)
+4. [騎乘當天怎麼用](#騎乘當天怎麼用strava-記錄路書看藍點事後匯入-gpx)
+5. [開發環境與建置](#開發環境與建置)
+6. [品質閘門（測試與檢查）](#品質閘門測試與檢查)
+7. [專案結構](#專案結構)
+8. [程式架構](#程式架構)
+9. [常見修改怎麼做](#常見修改怎麼做)
+10. [資料格式](#資料格式)
+11. [資料來源與授權](#資料來源與授權)
 
 ---
 
@@ -30,19 +36,11 @@
 | 導航 | `gpx/moto0102_beiyi.gpx`（北宜回程）、`gpx/moto0102_coast.gpx`（濱海平溪），可匯入 Google 我的地圖、OsmAnd、Garmin。 |
 | 社群 | `video/flythrough.mp4`：直式 720×1280，可直接上 Reels／Threads。 |
 
-### 放到個人 GitHub 並開 Pages
-- 請用**個人帳號、個人憑證** push。可以先設定 `git config user.email "<個人信箱>"`。
-- **Private repo 預設不能開 Pages**，要付費方案才行。常見的兩種做法：
-  - 直接把 repo 設為 public。這個專案裡只有公開資料。
-  - 原始碼放 private repo，另外開一個 public repo，只放 `index.html` 來開 Pages。
-- 開法：Settings → Pages → Deploy from a branch → `main` / `(root)` → Save。約 1 分鐘後網址是 `https://<帳號>.github.io/<repo>/`。
-
-```bash
-git init && git add . && git commit -m "roadbook"
-git branch -M main
-git remote add origin https://github.com/<個人帳號>/<repo>.git
-git push -u origin main
-```
+### 放到個人 GitHub：上傳、自動檢查（CI）、開 Pages
+完整步驟見 [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md)，寫給 Windows、第一次用 GitHub Actions 的人。重點如下：
+- 請用**個人帳號、個人憑證** push，不要用公司的。
+- 上傳後，**CI 不需要另外設定**：`.github/workflows/ci.yml` 已經在專案裡，GitHub 看到它就會在每次 push 時自動執行品質閘門。
+- Pages（給「我在哪」用的 https 網址）要到 Settings → Pages 開一次。Private repo 要付費方案才能開 Pages。
 
 ---
 
@@ -177,12 +175,34 @@ npm run build        # data/*.json → data/data.json → index.html → gpx/*.g
 npm run build:html   # 只改了 src/ 的程式或樣式時，用這個比較快
 npm run format       # 用 prettier 整理 src/ 的排版
 npm run video        # 重新產生飛越影片（需要 playwright 和 ffmpeg）
+npm test             # 單元測試（tests/unit，約 1 秒）
+python scripts/quality/run.py   # 全部品質閘門 → reports/QUALITY.md（見 docs/QUALITY_GUIDE.md）
 npm run smoke        # 無頭瀏覽器冒煙測試：連結、照片、GPX 匯入比對、我在哪（需要 playwright；用 tests/fixtures 的範例檔）
 ```
 
 開發的循環：改 `src/` 或 `scripts/` → `npm run build:html` → 在瀏覽器重新整理 `index.html`。
 
 > 為什麼不用 dev server？成品必須是一個可以直接雙擊開啟的檔案。現在的建置流程（esbuild 打包，Python 把東西內嵌進 HTML）只要 1 秒左右，所以沒有另外架 dev server。
+
+---
+
+## 品質閘門（測試與檢查）
+
+這個專案用 Uncle Bob 的方式確保 AI 寫的程式碼品質：**每次改動都要通過一組機器檢查**，不靠人逐行讀。
+
+| 檢查 | 標準 |
+|---|---|
+| 單元測試（`tests/unit`，測試名稱是中文的行為描述） | 全部通過 |
+| 覆蓋率（`core/`＋`model/`） | 行 ≥ 90% |
+| CRAP：複雜度×沒測到（Uncle Bob 的 crapper） | 每個函式 ≤ 10 |
+| 重複程式碼（Uncle Bob 的 dryer） | 相似度 < 0.8 |
+| 依賴方向 | core ← model ← scene/services ← ui |
+| 變異測試：測試本身有沒有用（Uncle Bob 的 mutator） | 沒有存活的變異體 |
+| 瀏覽器冒煙測試 | 全部通過 |
+
+- **在哪看結果**：GitHub 的 Actions 頁、README 徽章、`reports/QUALITY.md`。
+- **每一關的意思、紅了怎麼辦**：見 [`docs/QUALITY_GUIDE.md`](docs/QUALITY_GUIDE.md)。
+- **AI 的工作約定**：見 `CLAUDE.md`。
 
 ---
 
@@ -211,7 +231,6 @@ src/
       geo.js               DEM 解碼與取樣、經緯度轉場景座標、圓角地圖範圍
       heights.js           海拔換算成場景高度（寫實／分層）
       dom.js               $、esc（防 XSS）、isSafeUrl、toast
-      idb.js               IndexedDB 小工具（photos、tracks 兩個 store）
       categories.js        類別名稱、顏色、來源徽章文字
     model/                 純計算，不碰畫面
       time.js              時間表模擬（騎乘時間、大曼放行、營業時間）
@@ -249,6 +268,7 @@ src/
     services/
       notes.js             我的連結：雲端（claude.ai db）或 localStorage，加上匯出／匯入
       photos.js            我的照片：壓縮、歸位、雲端（assets＋db）或 IndexedDB
+      idb.js               IndexedDB 小工具（photos、tracks 兩個 store）
       tracks.js            騎乘軌跡：雲端（assets＋db）或 IndexedDB，多份軌跡切換
       downloads.js         存檔（claude.ai downloads capability 或一般下載）
 scripts/
@@ -265,8 +285,12 @@ data/
   links.json               研究整理出的分享連結（依 POI 名稱）
   user_links.json          （選用）從 App 匯出的「我的連結」
   data.json                建置產物
+tests/unit/                單元測試（vitest；測試名稱用中文描述行為）
 tests/fixtures/            測試用範例：照片（有 GPS、只有時間、沒有 EXIF 各一張）、一份模擬騎乘 GPX
-docs/                      截圖、ARCHITECTURE.md
+docs/                      截圖、ARCHITECTURE.md、QUALITY_GUIDE.md（品質閘門怎麼看）、GITHUB_SETUP.md
+reports/QUALITY.md         最近一次的品質報告
+scripts/quality/           品質閘門：run.py（總指揮）、check_layers.mjs（依賴方向）、mutants_allowed.txt
+.github/workflows/         CI：ci.yml（每次 push）、mutation.yml（每週＋手動）
 gpx/  video/               輸出
 ```
 

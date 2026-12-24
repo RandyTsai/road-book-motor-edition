@@ -13,7 +13,7 @@
  * The active choice is remembered per browser; by default the newest track.
  */
 import { parseGpx, offRouteShare } from '../model/track.js';
-import { idb } from '../core/idb.js';
+import { idb } from './idb.js';
 import { store } from '../core/store.js';
 import { toast } from '../core/dom.js';
 

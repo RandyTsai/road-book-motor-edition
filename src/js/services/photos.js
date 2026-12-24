@@ -25,7 +25,7 @@ import { readExif } from '../model/exif.js';
 import { placePhoto } from '../model/photoPlace.js';
 import { activeTrack } from './tracks.js';
 import { toast } from '../core/dom.js';
-import { idb } from '../core/idb.js';
+import { idb } from './idb.js';
 
 const FULL_PX = 1600;
 const THUMB_PX = 360;

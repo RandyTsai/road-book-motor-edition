@@ -43,6 +43,26 @@ export function rideMin(km) {
   return m * (S.slow ? 1 : 405 / valhallaTotal);
 }
 
+/** The first gate window still open at arrival time tg → {tg, w (wait), open (pass time), win (window start)}. */
+export function passGate(tg) {
+  const win = GATE.win.find(([, b]) => tg <= b);
+  if (!win) return { tg, w: null, open: null, win: null }; // missed the last window today
+  return { tg, w: Math.max(0, win[0] - tg), open: Math.max(win[0], tg), win: win[0] };
+}
+
+/** Arrive at a planned stop at t → departure time, or null when it is (nearly) closed and skipped. */
+function visitStop(p, t, res) {
+  if (p.close != null && t > p.close - 15) {
+    res.skip.add(p.name);
+    return null;
+  }
+  if (p.open != null && t < p.open) {
+    res.wait.set(p.name, p.open - t);
+    t = p.open;
+  }
+  return t + stayOf(p);
+}
+
 /** Run the day forward from `start` (minutes). Pure: depends only on settings. */
 export function simulate(start) {
   const events = [...stops().map((p) => ({ k: kmOf(p), p })), { k: GATE.km, gate: true }].sort((a, b) => a.k - b.k);
@@ -53,35 +73,15 @@ export function simulate(start) {
   for (const e of events) {
     t += rideMin(e.k) - rideMin(prev);
     prev = e.k;
-    if (e.gate) {
-      const tg = t;
-      let w = null;
-      let open = null;
-      let win = null;
-      for (const [a, b] of GATE.win)
-        if (tg <= b) {
-          w = Math.max(0, a - tg);
-          open = Math.max(a, tg);
-          win = a;
-          break;
-        }
-      res.gate = { tg, w, open, win }; // w === null → missed the last window today
-      marks.push([e.k, t, 'a']);
-      t = open ?? t + 600;
-      marks.push([e.k, t, 'd']);
-      continue;
-    }
-    const p = e.p;
     marks.push([e.k, t, 'a']);
-    if (p.close != null && t > p.close - 15) {
-      res.skip.add(p.name);
-      continue;
+    if (e.gate) {
+      res.gate = passGate(t);
+      t = res.gate.open ?? t + 600;
+    } else {
+      const out = visitStop(e.p, t, res);
+      if (out == null) continue; // skipped: no departure mark
+      t = out;
     }
-    if (p.open != null && t < p.open) {
-      res.wait.set(p.name, p.open - t);
-      t = p.open;
-    }
-    t += stayOf(p);
     marks.push([e.k, t, 'd']);
   }
   res.marks = marks;

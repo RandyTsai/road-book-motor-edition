@@ -37,59 +37,78 @@ export function readExif(buf) {
   return {};
 }
 
-function parseTiff(v, t) {
-  const le = v.getUint16(t) === 0x4949;
+/**
+ * Readers for one TIFF block (offsets are relative to the TIFF header at byte `t`).
+ * Kept as small single-purpose functions so each stays easy to test.
+ */
+function tiffReader(v, t) {
+  const le = v.getUint16(t) === 0x4949; // "II" = little endian, "MM" = big endian
   const u16 = (p) => v.getUint16(p, le);
   const u32 = (p) => v.getUint32(p, le);
+  return { v, t, u16, u32 };
+}
 
-  /** Read an IFD at offset `off` (relative to the TIFF header) into { tag: entry }. */
-  const readIfd = (off) => {
-    const tags = {};
-    const p = t + off;
-    const n = u16(p);
-    for (let i = 0; i < n; i++) {
-      const e = p + 2 + i * 12;
-      const type = u16(e + 2);
-      const count = u32(e + 4);
-      // values that fit in 4 bytes are stored inline, otherwise this is an offset
-      const at = (TYPE_SIZE[type] || 1) * count > 4 ? t + u32(e + 8) : e + 8;
-      tags[u16(e)] = { type, count, at, raw: e + 8 };
-    }
-    return tags;
-  };
-  const ascii = (tag) => {
-    let s = '';
-    for (let i = 0; i < tag.count - 1; i++) s += String.fromCharCode(v.getUint8(tag.at + i));
-    return s;
-  };
-  const rational = (p) => {
-    const d = u32(p + 4);
-    return d ? u32(p) / d : 0;
-  };
-  /** GPS coordinates are three rationals: degrees, minutes, seconds. */
-  const dms = (tag) => rational(tag.at) + rational(tag.at + 8) / 60 + rational(tag.at + 16) / 3600;
-
-  const out = {};
-  const ifd0 = readIfd(u32(t + 4));
-
-  let stamp = null;
-  if (ifd0[EXIF_IFD]) {
-    const ex = readIfd(u32(ifd0[EXIF_IFD].raw));
-    if (ex[DATETIME_ORIGINAL]) stamp = ascii(ex[DATETIME_ORIGINAL]);
+/** One IFD → { tag: {type, count, at (absolute offset of the value), raw (offset of the 4-byte slot)} } */
+function readIfd(r, off) {
+  const tags = {};
+  const p = r.t + off;
+  const n = r.u16(p);
+  for (let i = 0; i < n; i++) {
+    const e = p + 2 + i * 12;
+    const type = r.u16(e + 2);
+    const count = r.u32(e + 4);
+    // values that fit in 4 bytes are stored inline, otherwise this is an offset
+    const at = (TYPE_SIZE[type] || 1) * count > 4 ? r.t + r.u32(e + 8) : e + 8;
+    tags[r.u16(e)] = { type, count, at, raw: e + 8 };
   }
-  if (!stamp && ifd0[DATETIME]) stamp = ascii(ifd0[DATETIME]);
-  const m = stamp && /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(stamp);
-  if (m && m[1] !== '0000') out.time = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`;
+  return tags;
+}
 
-  if (ifd0[GPS_IFD]) {
-    const g = readIfd(u32(ifd0[GPS_IFD].raw));
-    if (g[2] && g[4]) {
-      const latRef = g[1] ? String.fromCharCode(v.getUint8(g[1].at)) : 'N';
-      const lonRef = g[3] ? String.fromCharCode(v.getUint8(g[3].at)) : 'E';
-      const lat = dms(g[2]) * (latRef === 'S' ? -1 : 1);
-      const lon = dms(g[4]) * (lonRef === 'W' ? -1 : 1);
-      if (Number.isFinite(lat) && Number.isFinite(lon) && (lat || lon)) Object.assign(out, { lat, lon });
-    }
-  }
+function ascii(r, tag) {
+  let s = '';
+  for (let i = 0; i < tag.count - 1; i++) s += String.fromCharCode(r.v.getUint8(tag.at + i));
+  return s;
+}
+
+const rational = (r, p) => {
+  const d = r.u32(p + 4);
+  return d ? r.u32(p) / d : 0;
+};
+
+/** GPS coordinates are three rationals (degrees, minutes, seconds); ref 'S' or 'W' makes them negative. */
+function coord(r, tag, refTag, negRef) {
+  const deg = rational(r, tag.at) + rational(r, tag.at + 8) / 60 + rational(r, tag.at + 16) / 3600;
+  const ref = refTag ? String.fromCharCode(r.v.getUint8(refTag.at)) : '';
+  return ref === negRef ? -deg : deg;
+}
+
+/** "YYYY:MM:DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS", or undefined for empty / zero dates. */
+export function exifTime(stamp) {
+  const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(stamp || '');
+  return m && m[1] !== '0000' ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : undefined;
+}
+
+/** Capture time: DateTimeOriginal in the Exif sub-IFD, else DateTime in IFD0. */
+function readTime(r, ifd0) {
+  const ex = ifd0[EXIF_IFD] ? readIfd(r, r.u32(ifd0[EXIF_IFD].raw)) : {};
+  const tag = ex[DATETIME_ORIGINAL] || ifd0[DATETIME];
+  return tag ? exifTime(ascii(r, tag)) : undefined;
+}
+
+/** GPS position from the GPS sub-IFD, or null. */
+function readGps(r, ifd0) {
+  const g = ifd0[GPS_IFD] ? readIfd(r, r.u32(ifd0[GPS_IFD].raw)) : {};
+  if (!g[2] || !g[4]) return null;
+  const lat = coord(r, g[2], g[1], 'S');
+  const lon = coord(r, g[4], g[3], 'W');
+  return lat || lon ? { lat, lon } : null; // 0,0 = the camera wrote an empty position
+}
+
+function parseTiff(v, t) {
+  const r = tiffReader(v, t);
+  const ifd0 = readIfd(r, r.u32(t + 4));
+  const out = { ...readGps(r, ifd0) };
+  const time = readTime(r, ifd0);
+  if (time) out.time = time;
   return out;
 }

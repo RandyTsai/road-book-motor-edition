@@ -7,14 +7,18 @@
     "build:html": "python3 scripts/build_html.py",
     "format": "prettier --write \"src/**/*.{js,css}\"",
     "video": "python3 scripts/render_video.py",
-    "smoke": "python3 scripts/smoke_test.py"
+    "smoke": "python3 scripts/smoke_test.py",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
   },
   "dependencies": {
     "three": "0.160.0"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^2.1.8",
     "esbuild": "0.24.0",
-    "prettier": "3.3.3"
+    "prettier": "3.3.3",
+    "vitest": "^2.1.8"
   },
   "description": "3D motorcycle route book: terrain, route, stops, timing and saved links in one HTML file"
 }

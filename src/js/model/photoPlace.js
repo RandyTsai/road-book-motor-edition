@@ -56,42 +56,47 @@ export const minutesOf = (iso) => {
   return m ? +m[1] * 60 + +m[2] : null;
 };
 
+const NONE = { poi: null, how: 'none', km: null, lat: null, lon: null };
+
+/** Nearest stop on the current variant by straight-line distance → {p, d}. */
+function nearestStop(pt) {
+  return POIS.filter(inVar).reduce((a, p) => {
+    const d = distKm(pt, p);
+    return !a || d < a.d ? { p, d } : a;
+  }, null);
+}
+
+/** Rule 1: a known position. */
+export function byPosition(pt) {
+  const near = nearestStop(pt);
+  const onRoute = nearestOnRoute(pt);
+  let poi = null;
+  if (near && near.d <= NEAR_STOP_KM) poi = near.p;
+  else if (onRoute.d <= NEAR_ROUTE_KM) poi = stopNearKm(onRoute.km);
+  return { poi: poi?.name ?? null, how: 'gps', km: onRoute.km, lat: pt.lat, lon: pt.lon };
+}
+
+/** Rule 2b: a clock time against the planned timetable. */
+export function byTimetable(tod) {
+  let best = null;
+  for (let km = 0; km <= total(); km += 0.5) {
+    const diff = Math.abs(clockAt(km) - tod);
+    if (!best || diff < best.diff) best = { km, diff };
+  }
+  if (best.diff > TIME_TOLERANCE_MIN) return NONE;
+  const p = pointAtKm(best.km);
+  return { poi: stopNearKm(best.km)?.name ?? null, how: 'time', km: best.km, lat: p.lat, lon: p.lon };
+}
+
 /**
  * @param {{lat?:number, lon?:number, time?:string}} info  from readExif()
  * @param {object} [track]  the imported ride track, if any (model/track.js)
  * @returns {{poi:string|null, how:'gps'|'track'|'time'|'none', km:number|null, lat:number|null, lon:number|null}}
  */
 export function placePhoto(info, track) {
-  if (info.lat == null && track) {
-    const at = positionAt(track, info.time);
-    if (at) return { ...placePhoto(at), how: 'track' };
-  }
-  if (info.lat != null && info.lon != null) {
-    const pt = { lat: info.lat, lon: info.lon };
-    const near = POIS.filter(inVar).reduce((a, p) => {
-      const d = distKm(pt, p);
-      return !a || d < a.d ? { p, d } : a;
-    }, null);
-    const onRoute = nearestOnRoute(pt);
-    let poi = null;
-    if (near && near.d <= NEAR_STOP_KM) poi = near.p;
-    else if (onRoute.d <= NEAR_ROUTE_KM) poi = stopNearKm(onRoute.km);
-    return { poi: poi?.name ?? null, how: 'gps', km: onRoute.km, lat: pt.lat, lon: pt.lon };
-  }
-
+  if (info.lat != null && info.lon != null) return byPosition(info);
+  const at = track && positionAt(track, info.time);
+  if (at) return { ...byPosition(at), how: 'track' };
   const tod = minutesOf(info.time);
-  if (tod != null) {
-    // scan the planned timetable for the km where the rider is at that clock time
-    const T = total();
-    let best = null;
-    for (let km = 0; km <= T; km += 0.5) {
-      const diff = Math.abs(clockAt(km) - tod);
-      if (!best || diff < best.diff) best = { km, diff };
-    }
-    if (best.diff <= TIME_TOLERANCE_MIN) {
-      const p = pointAtKm(best.km);
-      return { poi: stopNearKm(best.km)?.name ?? null, how: 'time', km: best.km, lat: p.lat, lon: p.lon };
-    }
-  }
-  return { poi: null, how: 'none', km: null, lat: null, lon: null };
+  return tod == null ? NONE : byTimetable(tod);
 }
